@@ -308,16 +308,16 @@ def test_windows_50cycle_zero_handle_leak_and_ram_gate(tmp_path) -> None:
             and "Private Commit" in r_mem.stdout
         )
         print(
-            f"\n[JotPill v0.3 Native C17 — PID {wp}]"
+            f"\n[JotPill v0.3 Native C17 -- PID {wp}]"
             f"\n  Initial Collapsed : PrivWS={i_pws * 1024:.0f} KB | TotalWS={i_ws * 1024:.0f} KB | PrivCommit={i_priv:.2f} MB | GDI={i_g} USER={i_u}"
             f"\n  Expanded Card     : PrivWS={e_pws:.2f} MB | TotalWS={e_ws:.2f} MB | PrivCommit={e_priv:.2f} MB"
-            f"\n  Post-50x Collapse : PrivWS={c_pws * 1024:.0f} KB | TotalWS={c_ws * 1024:.0f} KB | PrivCommit={c_priv:.2f} MB | GDI={c_g} (Δ{c_g - b_g:+d}) USER={c_u} (Δ{c_u - b_u:+d})"
-            f"\n  CLI `jotpill mem` : {r_mem.stdout.strip()}"
+            f"\n  Post-50x Collapse : PrivWS={c_pws * 1024:.0f} KB | TotalWS={c_ws * 1024:.0f} KB | PrivCommit={c_priv:.2f} MB | GDI={c_g} (d={c_g - b_g:+d}) USER={c_u} (d={c_u - b_u:+d})"
+            f"\n  CLI `jotpill mem` : {r_mem.stdout.strip().replace(chr(0xB7), '|')}"
         )
 
         # Hard zero-leak & ultra-low RAM gates (headless CI VMs tolerate higher Server VM baselines)
-        assert abs(c_g - b_g) <= 2, f"GDI handle leak across 50 cycles: Δ={c_g - b_g}"
-        assert abs(c_u - b_u) <= 2, f"USER handle leak across 50 cycles: Δ={c_u - b_u}"
+        assert abs(c_g - b_g) <= 2, f"GDI handle leak across 50 cycles: delta={c_g - b_g}"
+        assert abs(c_u - b_u) <= 2, f"USER handle leak across 50 cycles: delta={c_u - b_u}"
         assert c_pws < (1.5 if IS_CI else 0.55) and c_ws < (3.5 if IS_CI else 0.55)
         assert e_pws < (5.0 if IS_CI else 2.5)
 

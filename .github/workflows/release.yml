@@ -57,6 +57,8 @@ jobs:
 
       - name: Verify native tests & benchmarks
         shell: pwsh
+        env:
+          PYTHONUTF8: "1"
         run: |
           $out = & uv run pytest -v -s 2>&1
           $rc = $LASTEXITCODE
