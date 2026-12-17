@@ -1,35 +1,21 @@
-/* JotPill v0.3.0 — Native C17 Win32 + Analytical 2D SDF + 64px Banded gdi32 Engine.
+/* JotPill v0.3.0 -- Native C17 Win32 + Analytical 2D SDF + 64px Banded gdi32 Engine.
  * Zero CRT (/NODEFAULTLIB), zero gdiplus.dll, 0.0% idle CPU, sub-100us paint. */
 #include <stddef.h>
 #include <stdint.h>
-#if defined(_MSC_VER) && !defined(__clang__)
-#include <xmmintrin.h>
-#endif
 
 int _fltused = 0;
 
 /* ==================== Minimal Zero-SDK Win32 ABI ==================== */
 #define WAPI __stdcall
 #define WIMP __declspec(dllimport)
-typedef int32_t BOOL;
-typedef uint8_t BYTE;
-typedef uint16_t WORD;
-typedef uint32_t DWORD, UINT, COLORREF;
-typedef int32_t LONG, INT;
-typedef intptr_t LRESULT, LPARAM, INT_PTR;
+typedef int32_t BOOL, LONG, INT; typedef uint8_t BYTE; typedef uint16_t WORD;
+typedef uint32_t DWORD, UINT, COLORREF; typedef intptr_t LRESULT, LPARAM, INT_PTR;
 typedef uintptr_t WPARAM, UINT_PTR, ULONG_PTR, SIZE_T;
-typedef uint16_t WCHAR;
-typedef const WCHAR *LPCWSTR;
-typedef WCHAR *LPWSTR;
-typedef const char *LPCSTR;
-typedef void *HANDLE, *HWND, *HDC, *HINSTANCE, *HMODULE, *HGDIOBJ, *HBITMAP;
-typedef void *HFONT, *HBRUSH, *HICON, *HCURSOR, *HMENU, *HMONITOR, *HGLOBAL, *HRGN;
+typedef wchar_t WCHAR; typedef const WCHAR *LPCWSTR; typedef WCHAR *LPWSTR; typedef const char *LPCSTR;
+typedef void *HANDLE, *HWND, *HDC, *HINSTANCE, *HMODULE, *HGDIOBJ, *HBITMAP, *HFONT, *HBRUSH, *HICON, *HCURSOR, *HMENU, *HMONITOR, *HGLOBAL, *HRGN;
 typedef LRESULT(WAPI *WNDPROC)(HWND, UINT, WPARAM, LPARAM);
-
-typedef struct { LONG x, y; } POINT;
-typedef struct { LONG cx, cy; } SIZE;
-typedef struct { LONG left, top, right, bottom; } RECT;
-typedef struct { uint32_t d1; uint16_t d2, d3; uint8_t d4[8]; } GUID;
+typedef struct { LONG x, y; } POINT; typedef struct { LONG cx, cy; } SIZE;
+typedef struct { LONG left, top, right, bottom; } RECT; typedef struct { uint32_t d1; uint16_t d2, d3; uint8_t d4[8]; } GUID;
 typedef struct {
     UINT cbSize, style; WNDPROC lpfnWndProc; INT cbClsExtra, cbWndExtra;
     HINSTANCE hInstance; HICON hIcon; HCURSOR hCursor; HBRUSH hbrBackground;
@@ -143,46 +129,39 @@ WIMP HINSTANCE WAPI ShellExecuteW(HWND, LPCWSTR, LPCWSTR, LPCWSTR, LPCWSTR, INT)
 WIMP LPWSTR *WAPI CommandLineToArgvW(LPCWSTR, INT *); WIMP HGLOBAL WAPI LocalFree(HGLOBAL);
 
 /* Constants */
+#define GENERIC_R 0x80000000u
+#define GENERIC_W 0x40000000u
+#define WS_POPUP_ 0x80000000u
+#define WS_CHILD_ 0x40000000u
+#define WS_VISIBLE_ 0x10000000u
+#define WS_CLIPCHILDREN_ 0x02000000u
+#define HKCU_ ((void *)(intptr_t)(int32_t)0x80000001u)
 enum {
-    JOT_VERSION_MAJOR = 0, JOT_VERSION_MINOR = 3, JOT_VERSION_PATCH = 0,
-    CP_UTF8_ = 65001, HEAP_ZERO = 8,
-    GENERIC_R = 0x80000000u, GENERIC_W = 0x40000000u,
-    OPEN_EXISTING_ = 3, CREATE_ALWAYS_ = 2, MOVEFILE_REPLACE = 1,
-    WS_POPUP_ = 0x80000000u, WS_CHILD_ = 0x40000000u, WS_VISIBLE_ = 0x10000000u,
-    WS_CLIPCHILDREN_ = 0x02000000u, ES_AUTOHSCROLL_ = 0x0080,
-    WS_EX_TOPMOST_ = 0x08, WS_EX_TOOLWINDOW_ = 0x80, WS_EX_LAYERED_ = 0x00080000,
-    CS_HREDRAW_ = 2, CS_VREDRAW_ = 1, CS_DBLCLKS_ = 8,
-    WM_DESTROY_ = 0x0002, WM_ACTIVATE_ = 0x0006, WM_SETFOCUS_ = 0x0007, WM_KILLFOCUS_ = 0x0008,
-    WM_PAINT_ = 0x000F, WM_CLOSE_ = 0x0010, WM_ERASEBKGND_ = 0x0014, WM_SETCURSOR_ = 0x0020,
-    WM_SETFONT_ = 0x0030, WM_SETICON_ = 0x0080, WM_KEYDOWN_ = 0x0100, WM_CHAR_ = 0x0102,
-    WM_IME_START = 0x010D, WM_IME_END = 0x010E, WM_TIMER_ = 0x0113, WM_CTLCOLOREDIT_ = 0x0133,
-    WM_MOUSEMOVE_ = 0x0200, WM_LBUTTONDOWN_ = 0x0201, WM_LBUTTONUP_ = 0x0202,
-    WM_LBUTTONDBLCLK_ = 0x0203, WM_RBUTTONUP_ = 0x0205, WM_MBUTTONUP_ = 0x0208,
-    WM_MOUSEWHEEL_ = 0x020A, WM_MOUSELEAVE_ = 0x02A3, WM_DPICHANGED_ = 0x02E0, WM_HOTKEY_ = 0x0312,
-    EM_SETSEL_ = 0x00B1, EM_SETCUEBANNER_ = 0x1501,
-    WM_JOT_RELOAD = 0x8001, WM_JOT_TOGGLE = 0x8002, WM_JOT_THEME = 0x8003,
-    WM_JOT_MODE = 0x8004, WM_JOT_OPACITY = 0x8005, WM_JOT_TUCK = 0x8006,
-    WM_JOT_CHECK0 = 0x8007, WM_JOT_EXPAND = 0x8008, WM_JOT_COLLAPSE = 0x8009, WM_JOT_TRAY = 0x800A,
-    VK_RETURN_ = 0x0D, VK_CTRL_ = 0x11, VK_ESC_ = 0x1B, VK_UP_ = 0x26, VK_DOWN_ = 0x28,
-    VK_DEL_ = 0x2E, VK_1_ = 0x31, VK_2_ = 0x32, VK_3_ = 0x33, VK_Z_ = 0x5A,
-    SW_HIDE_ = 0, SW_SHOWNORM_ = 1, SW_SHOWNA_ = 4, SW_SHOW_ = 5,
-    SWP_NOSIZE_ = 1, SWP_NOMOVE_ = 2, SWP_NOZORDER_ = 4, SWP_NOACT_ = 0x10, SWP_FRAME_ = 0x20,
-    GWL_EXSTYLE_ = -20, GWLP_WNDPROC_ = -4,
-    ULW_ALPHA_ = 2, LWA_ALPHA_ = 2, SRCCOPY_ = 0x00CC0020,
-    DT_LEFT_ = 0, DT_CENTER_ = 1, DT_RIGHT_ = 2, DT_VCENTER_ = 4, DT_SINGLELINE_ = 0x20,
-    DT_NOPREFIX_ = 0x0800, DT_END_ELLIPSIS_ = 0x8000,
-    HOTKEY_ID = 0x4A50, TRAY_UID = 1,
-    TMR_EXPAND = 1, TMR_TRIM = 2, TMR_OSD = 3, TMR_TUCK_ANIM = 4, TMR_TUCK_DELAY = 5, TMR_CHECK = 6,
-    CMD_TOGGLE = 1001, CMD_COMPACT = 1002, CMD_FOCUS = 1003, CMD_PIN = 1004, CMD_TUCK = 1005,
-    CMD_AUTO = 1006, CMD_SHORTCUT = 1007, CMD_RESET = 1008, CMD_OPEN = 1009, CMD_CLEAR = 1010,
-    CMD_EXIT = 1011, CMD_THEME0 = 1100,
+    CP_UTF8_ = 65001, HEAP_ZERO = 8, OPEN_EXISTING_ = 3, CREATE_ALWAYS_ = 2, MOVEFILE_REPLACE = 1, ES_AUTOHSCROLL_ = 0x80,
+    WS_EX_TOPMOST_ = 0x08, WS_EX_TOOLWINDOW_ = 0x80, WS_EX_LAYERED_ = 0x80000, CS_HREDRAW_ = 2, CS_VREDRAW_ = 1, CS_DBLCLKS_ = 8,
+    WM_DESTROY_ = 2, WM_ACTIVATE_ = 6, WM_SETFOCUS_ = 7, WM_KILLFOCUS_ = 8, WM_PAINT_ = 15, WM_CLOSE_ = 16,
+    WM_ERASEBKGND_ = 20, WM_SETCURSOR_ = 32, WM_SETFONT_ = 48, WM_SETICON_ = 128, WM_KEYDOWN_ = 0x100, WM_CHAR_ = 0x102,
+    WM_IME_START = 0x10D, WM_IME_END = 0x10E, WM_TIMER_ = 0x113, WM_CTLCOLOREDIT_ = 0x133, WM_MOUSEMOVE_ = 0x200,
+    WM_LBUTTONDOWN_ = 0x201, WM_LBUTTONUP_ = 0x202, WM_LBUTTONDBLCLK_ = 0x203, WM_RBUTTONUP_ = 0x205, WM_MBUTTONUP_ = 0x208,
+    WM_MOUSEWHEEL_ = 0x20A, WM_MOUSELEAVE_ = 0x2A3, WM_DPICHANGED_ = 0x2E0, WM_HOTKEY_ = 0x312, EM_SETSEL_ = 0xB1, EM_SETCUEBANNER_ = 0x1501,
+    WM_JOT_RELOAD = 0x8001, WM_JOT_TOGGLE = 0x8002, WM_JOT_THEME = 0x8003, WM_JOT_MODE = 0x8004, WM_JOT_OPACITY = 0x8005,
+    WM_JOT_TUCK = 0x8006, WM_JOT_CHECK0 = 0x8007, WM_JOT_EXPAND = 0x8008, WM_JOT_COLLAPSE = 0x8009, WM_JOT_TRAY = 0x800A,
+    VK_RETURN_ = 0x0D, VK_CTRL_ = 0x11, VK_ESC_ = 0x1B, VK_UP_ = 0x26, VK_DOWN_ = 0x28, VK_DEL_ = 0x2E, VK_1_ = 0x31, VK_2_ = 0x32, VK_3_ = 0x33, VK_Z_ = 0x5A,
+    SW_HIDE_ = 0, SW_SHOWNORM_ = 1, SW_SHOWNA_ = 4, SW_SHOW_ = 5, SWP_NOSIZE_ = 1, SWP_NOMOVE_ = 2, SWP_NOZORDER_ = 4, SWP_NOACT_ = 16, SWP_FRAME_ = 32,
+    GWL_EXSTYLE_ = -20, GWLP_WNDPROC_ = -4, ULW_ALPHA_ = 2, LWA_ALPHA_ = 2, SRCCOPY_ = 0xCC0020,
+    DT_LEFT_ = 0, DT_CENTER_ = 1, DT_RIGHT_ = 2, DT_VCENTER_ = 4, DT_SINGLELINE_ = 0x20, DT_NOPREFIX_ = 0x800, DT_END_ELLIPSIS_ = 0x8000,
+    HOTKEY_ID = 0x4A50, TRAY_UID = 1, TMR_EXPAND = 1, TMR_TRIM = 2, TMR_OSD = 3, TMR_TUCK_ANIM = 4, TMR_TUCK_DELAY = 5, TMR_CHECK = 6,
+    CMD_TOGGLE = 1001, CMD_COMPACT = 1002, CMD_FOCUS = 1003, CMD_PIN = 1004, CMD_TUCK = 1005, CMD_AUTO = 1006, CMD_SHORTCUT = 1007,
+    CMD_RESET = 1008, CMD_OPEN = 1009, CMD_CLEAR = 1010, CMD_EXIT = 1011, CMD_THEME0 = 1100,
     CMD_REDIT = 2000, CMD_RCOPY = 2001, CMD_RPRIO = 2002, CMD_RTOG = 2003, CMD_RDEL = 2004,
     PILL_PAD = 8, PILL_H = 36, PILL_W_COMPACT = 96, PILL_W_FOCUS = 236, TUCK_VIS = 12,
-    CARD_W = 336, CARD_H = 428, HDR_H = 44, INP_TOP = 46, TABS_TOP = 92,
-    LIST_TOP = 126, FTR_H = 30, LIST_BOT = 398, ROW_H = 40, BAND_H = 64,
+    CARD_W = 336, CARD_H = 428, HDR_H = 44, INP_TOP = 46, TABS_TOP = 92, LIST_TOP = 126, FTR_H = 30, LIST_BOT = 398, ROW_H = 40, BAND_H = 64,
 };
 
 /* ==================== Zero-CRT Memory, Math & String Toolkit ==================== */
+void *memset(void *dst, int c, size_t n);
+void *memcpy(void *dst, const void *src, size_t n);
+void *memmove(void *dst, const void *src, size_t n);
 #if defined(_MSC_VER) && !defined(__clang__)
 #pragma function(memset, memcpy)
 #endif
@@ -211,6 +190,13 @@ void *memcpy(void *dst, const void *src, size_t n) {
 #endif
     return dst;
 }
+void *memmove(void *dst, const void *src, size_t n) {
+    volatile uint8_t *d = (volatile uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    if (d < s) { for (size_t i = 0; i < n; i++) d[i] = s[i]; }
+    else if (d > s) { while (n--) d[n] = s[n]; }
+    return dst;
+}
 
 static inline float f_abs(float x) { return x < 0.0f ? -x : x; }
 static inline float f_min(float a, float b) { return a < b ? a : b; }
@@ -219,73 +205,53 @@ static inline float clamp01(float x) { return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f
 #if defined(__clang__) || defined(__GNUC__)
 static inline float f_sqrt(float x) { return x <= 0.0f ? 0.0f : __builtin_sqrtf(x); }
 #else
-static inline float f_sqrt(float x) { return x <= 0.0f ? 0.0f : _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
+static inline float f_sqrt(float x) {
+    if (x <= 0.0f) return 0.0f;
+    union { float f; uint32_t u; } v;
+    v.f = x; v.u = 0x1fbd1df5u + (v.u >> 1);
+    float y = 0.5f * (v.f + x / v.f);
+    return 0.5f * (y + x / y);
+}
 #endif
 static inline int i_clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static inline int lo16s(LPARAM l) { return (int)(int16_t)(l & 0xFFFF); }
 static inline int hi16s(LPARAM l) { return (int)(int16_t)((l >> 16) & 0xFFFF); }
 
 static float f_sin(float x) {
-    const float PI = 3.14159265358979f, TWO_PI = 6.28318530717959f;
-    while (x > PI) x -= TWO_PI;
-    while (x < -PI) x += TWO_PI;
-    if (x > PI * 0.5f) x = PI - x;
-    else if (x < -PI * 0.5f) x = -PI - x;
+    const float PI = 3.14159265f, TWO_PI = 6.28318531f;
+    while (x > PI) x -= TWO_PI; while (x < -PI) x += TWO_PI;
+    if (x > PI * 0.5f) x = PI - x; else if (x < -PI * 0.5f) x = -PI - x;
     float x2 = x * x;
     return x * (1.0f - x2 * (0.16666667f - x2 * (0.00833333f - x2 * 0.00019841f)));
 }
-static float f_cos(float x) { return f_sin(x + 1.5707963267949f); }
-
+static float f_cos(float x) { return f_sin(x + 1.57079633f); }
 static uint64_t now_ms(void) {
-    typedef uint64_t(WAPI * fn_t)(void);
-    static fn_t fn = NULL;
-    static int init = 0;
+    typedef uint64_t(WAPI * fn_t)(void); static fn_t fn = NULL; static int init = 0;
     if (!init) { fn = (fn_t)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetTickCount64"); init = 1; }
     return fn ? fn() : (uint64_t)GetTickCount();
 }
-
 static size_t wlen(LPCWSTR s) { size_t n = 0; if (s) while (s[n]) n++; return n; }
 static WCHAR wlow(WCHAR c) { return (c >= L'A' && c <= L'Z') ? (WCHAR)(c + 32) : c; }
-static int wcmp(LPCWSTR a, LPCWSTR b) {
-    while (*a && *a == *b) { a++; b++; }
-    return (int)*a - (int)*b;
-}
-static int wicmp(LPCWSTR a, LPCWSTR b) {
-    while (*a && wlow(*a) == wlow(*b)) { a++; b++; }
-    return (int)wlow(*a) - (int)wlow(*b);
-}
-static void wcpy(LPWSTR d, size_t cap, LPCWSTR s) {
-    if (!cap) return;
-    size_t i = 0;
-    if (s) for (; i + 1 < cap && s[i]; i++) d[i] = s[i];
-    d[i] = 0;
-}
-static void wcat(LPWSTR d, size_t cap, LPCWSTR s) {
-    size_t n = wlen(d);
-    if (n < cap) wcpy(d + n, cap - n, s);
-}
+static int wcmp(LPCWSTR a, LPCWSTR b) { while (*a && *a == *b) { a++; b++; } return (int)*a - (int)*b; }
+static int wicmp(LPCWSTR a, LPCWSTR b) { while (*a && wlow(*a) == wlow(*b)) { a++; b++; } return (int)wlow(*a) - (int)wlow(*b); }
+static void wcpy(LPWSTR d, size_t cap, LPCWSTR s) { size_t i = 0; if (!cap) return; if (s) for (; i + 1 < cap && s[i]; i++) d[i] = s[i]; d[i] = 0; }
+static void wcat(LPWSTR d, size_t cap, LPCWSTR s) { size_t n = wlen(d); if (n < cap) wcpy(d + n, cap - n, s); }
 static int parse_int(LPCWSTR s, int *ok) {
     while (*s == L' ' || *s == L'\t') s++;
-    int neg = 0, any = 0, v = 0;
-    if (*s == L'-') { neg = 1; s++; } else if (*s == L'+') s++;
+    int neg = 0, any = 0, v = 0; if (*s == L'-') { neg = 1; s++; } else if (*s == L'+') s++;
     while (*s >= L'0' && *s <= L'9') { v = v * 10 + (*s++ - L'0'); any = 1; }
     while (*s == L' ' || *s == L'\t') s++;
-    if (ok) *ok = (any && *s == 0);
-    return neg ? -v : v;
+    if (ok) *ok = (any && *s == 0); return neg ? -v : v;
 }
 static void fmt_i(LPWSTR buf, size_t cap, int64_t v) {
-    WCHAR tmp[32]; int n = 0, neg = 0;
-    if (v < 0) { neg = 1; v = -v; }
+    WCHAR tmp[32]; int n = 0, neg = 0; if (v < 0) { neg = 1; v = -v; }
     do { tmp[n++] = (WCHAR)(L'0' + (v % 10)); v /= 10; } while (v && n < 30);
-    size_t o = 0;
-    if (neg && o + 1 < cap) buf[o++] = L'-';
-    while (n > 0 && o + 1 < cap) buf[o++] = tmp[--n];
-    buf[o] = 0;
+    size_t o = 0; if (neg && o + 1 < cap) buf[o++] = L'-';
+    while (n > 0 && o + 1 < cap) buf[o++] = tmp[--n]; buf[o] = 0;
 }
 static void fmt_f(LPWSTR buf, size_t cap, double val, int dec) {
     if (val < 0) { wcpy(buf, cap, L"-"); val = -val; buf++; cap--; }
-    int mul = (dec == 1) ? 10 : 100;
-    int64_t sc = (int64_t)(val * mul + 0.5);
+    int mul = (dec == 1) ? 10 : 100; int64_t sc = (int64_t)(val * mul + 0.5);
     WCHAR a[24], b[8]; fmt_i(a, 24, sc / mul); wcpy(buf, cap, a); wcat(buf, cap, L".");
     int frac = (int)(sc % mul); if (dec == 2 && frac < 10) wcat(buf, cap, L"0");
     fmt_i(b, 8, frac); wcat(buf, cap, b);
@@ -296,64 +262,37 @@ static void dir_of_self(LPWSTR out, size_t cap) {
     GetModuleFileNameW(NULL, out, (DWORD)cap);
     for (int i = (int)wlen(out) - 1; i >= 0; i--) if (out[i] == L'\\' || out[i] == L'/') { out[i + 1] = 0; break; }
 }
-
 static void *halloc(SIZE_T n) { return HeapAlloc(GetProcessHeap(), HEAP_ZERO, n ? n : 1); }
 static void hfree(void *p) { if (p) HeapFree(GetProcessHeap(), 0, p); }
-
 static void con_write_h(HANDLE h, LPCWSTR s) {
     if (!h || !s || !*s) return;
     DWORD mode = 0, written = 0;
     if (GetConsoleMode(h, &mode)) { WriteConsoleW(h, s, (DWORD)wlen(s), &written, NULL); return; }
-    int n = WideCharToMultiByte(CP_UTF8_, 0, s, -1, NULL, 0, NULL, NULL);
-    if (n <= 1) return;
-    char *u8 = (char *)halloc((SIZE_T)n);
-    if (!u8) return;
+    int n = WideCharToMultiByte(CP_UTF8_, 0, s, -1, NULL, 0, NULL, NULL); if (n <= 1) return;
+    char *u8 = (char *)halloc((SIZE_T)n); if (!u8) return;
     WideCharToMultiByte(CP_UTF8_, 0, s, -1, u8, n, NULL, NULL);
-    WriteFile(h, u8, (DWORD)(n - 1), &written, NULL);
-    hfree(u8);
+    WriteFile(h, u8, (DWORD)(n - 1), &written, NULL); hfree(u8);
 }
 static void out_w(LPCWSTR s) { con_write_h(GetStdHandle((DWORD)-11), s); }
 static void err_w(LPCWSTR s) { con_write_h(GetStdHandle((DWORD)-12), s); }
 
 /* ==================== 4 Built-in Curated Themes ==================== */
 typedef struct {
-    LPCWSTR name, label;
-    uint8_t is_dark, pill_alpha, border_a, hover_border_a, track_a, sb_a;
-    uint32_t bg, surface, row_hover, input_bg, border, text, muted;
-    uint32_t accent, accent_text, tag, tag_text, pill_bg, border_rgb, track_rgb;
-    uint32_t prio_hi, prio_med, danger, sb_rgb;
+    LPCWSTR name, label; uint8_t is_dark, pill_alpha, border_a, hover_border_a, track_a, sb_a;
+    uint32_t bg, surface, row_hover, input_bg, border, text, muted, accent, accent_text;
+    uint32_t tag, tag_text, pill_bg, border_rgb, track_rgb, prio_hi, prio_med, danger, sb_rgb;
 } Theme;
-
 static const Theme THEMES[4] = {
-    {L"obsidian", L"Obsidian", 1, 238, 38, 72, 34, 54,
-     0x131316, 0x18181E, 0x1C1C21, 0x1A1A20, 0x2A2A32, 0xF4F4F5, 0x8E8E98,
-     0x10B981, 0xFFFFFF, 0x6366F1, 0xA5B4FC, 0x131317, 0xFFFFFF, 0xFFFFFF,
-     0xF43F5E, 0xF59E0B, 0xF43F5E, 0xFFFFFF},
-    {L"frost", L"Frost", 0, 242, 22, 48, 26, 46,
-     0xFAFAFC, 0xEFEFF4, 0xF1F1F5, 0xFFFFFF, 0xE2E2E8, 0x18181B, 0x71717A,
-     0x059669, 0xFFFFFF, 0x4F46E5, 0x4338CA, 0xFAFAFC, 0x000000, 0x000000,
-     0xE11D48, 0xD97706, 0xE11D48, 0x000000},
-    {L"nord", L"Nord", 1, 240, 38, 72, 36, 54,
-     0x2E3440, 0x353C4A, 0x3B4252, 0x292E39, 0x434C5E, 0xECEFF4, 0x9AA5B8,
-     0x88C0D0, 0x1E232B, 0x81A1C1, 0xB4D0EC, 0x2E3440, 0xECEFF4, 0xECEFF4,
-     0xF43F5E, 0xF59E0B, 0xF43F5E, 0xECEFF4},
-    {L"rosepine", L"Ros\u00E9 Pine", 1, 240, 38, 72, 36, 54,
-     0x232136, 0x29263E, 0x2A273F, 0x1F1D30, 0x393552, 0xE0DEF4, 0x908CAA,
-     0xEA9A97, 0x232136, 0xC4A7E7, 0xD8C4F2, 0x232136, 0xE0DEF4, 0xE0DEF4,
-     0xF43F5E, 0xF59E0B, 0xF43F5E, 0xE0DEF4},
+    {L"obsidian", L"Obsidian", 1, 238, 38, 72, 34, 54, 0x131316, 0x18181E, 0x1C1C21, 0x1A1A20, 0x2A2A32, 0xF4F4F5, 0x8E8E98, 0x10B981, 0xFFFFFF, 0x6366F1, 0xA5B4FC, 0x131317, 0xFFFFFF, 0xFFFFFF, 0xF43F5E, 0xF59E0B, 0xF43F5E, 0xFFFFFF},
+    {L"frost", L"Frost", 0, 242, 22, 48, 26, 46, 0xFAFAFC, 0xEFEFF4, 0xF1F1F5, 0xFFFFFF, 0xE2E2E8, 0x18181B, 0x71717A, 0x059669, 0xFFFFFF, 0x4F46E5, 0x4338CA, 0xFAFAFC, 0x000000, 0x000000, 0xE11D48, 0xD97706, 0xE11D48, 0x000000},
+    {L"nord", L"Nord", 1, 240, 38, 72, 36, 54, 0x2E3440, 0x353C4A, 0x3B4252, 0x292E39, 0x434C5E, 0xECEFF4, 0x9AA5B8, 0x88C0D0, 0x1E232B, 0x81A1C1, 0xB4D0EC, 0x2E3440, 0xECEFF4, 0xECEFF4, 0xF43F5E, 0xF59E0B, 0xF43F5E, 0xECEFF4},
+    {L"rosepine", L"Ros\u00E9 Pine", 1, 240, 38, 72, 36, 54, 0x232136, 0x29263E, 0x2A273F, 0x1F1D30, 0x393552, 0xE0DEF4, 0x908CAA, 0xEA9A97, 0x232136, 0xC4A7E7, 0xD8C4F2, 0x232136, 0xE0DEF4, 0xE0DEF4, 0xF43F5E, 0xF59E0B, 0xF43F5E, 0xE0DEF4},
 };
-
-static inline COLORREF to_cref(uint32_t rgb) {
-    return ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
-}
+static inline COLORREF to_cref(uint32_t rgb) { return ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF); }
 static uint32_t adj_rgb(uint32_t rgb, float d) {
     int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-    if (d >= 0.0f) {
-        r += (int)((255 - r) * d + 0.5f); g += (int)((255 - g) * d + 0.5f); b += (int)((255 - b) * d + 0.5f);
-    } else {
-        float k = 1.0f + d;
-        r = (int)(r * k + 0.5f); g = (int)(g * k + 0.5f); b = (int)(b * k + 0.5f);
-    }
+    if (d >= 0.0f) { r += (int)((255 - r) * d + 0.5f); g += (int)((255 - g) * d + 0.5f); b += (int)((255 - b) * d + 0.5f); }
+    else { float k = 1.0f + d; r = (int)(r * k + 0.5f); g = (int)(g * k + 0.5f); b = (int)(b * k + 0.5f); }
     return ((uint32_t)i_clamp(r, 0, 255) << 16) | ((uint32_t)i_clamp(g, 0, 255) << 8) | (uint32_t)i_clamp(b, 0, 255);
 }
 static int find_theme(LPCWSTR name) {
@@ -1031,7 +970,7 @@ static BOOL autostart_query(LPWSTR out, size_t cap) {
     LONG(WAPI * rq)(void *, LPCWSTR, DWORD *, DWORD *, BYTE *, DWORD *) = (void *)GetProcAddress(adv, "RegQueryValueExW");
     LONG(WAPI * rc)(void *) = (void *)GetProcAddress(adv, "RegCloseKey");
     void *hk = NULL; BOOL found = 0;
-    if (ro && rq && rc && ro((void *)(intptr_t)0x80000001u, RUN_KEY, 0, 0x20019, &hk) == 0) {
+    if (ro && rq && rc && ro(HKCU_, RUN_KEY, 0, 0x20019, &hk) == 0) {
         WCHAR buf[520]; DWORD sz = sizeof(buf), tp = 0;
         if (rq(hk, L"JotPill", NULL, &tp, (BYTE *)buf, &sz) == 0 && buf[0]) { if (out && cap) wcpy(out, cap, buf); found = 1; }
         rc(hk);
@@ -1052,7 +991,7 @@ static BOOL autostart_set(BOOL enable) {
     LONG(WAPI * rd)(void *, LPCWSTR) = (void *)GetProcAddress(adv, "RegDeleteValueW");
     LONG(WAPI * rc)(void *) = (void *)GetProcAddress(adv, "RegCloseKey");
     void *hk = NULL; BOOL ok = 0;
-    if (rcr && rc && rcr((void *)(intptr_t)0x80000001u, RUN_KEY, 0, NULL, 0, 2, NULL, &hk, NULL) == 0) {
+    if (rcr && rc && rcr(HKCU_, RUN_KEY, 0, NULL, 0, 2, NULL, &hk, NULL) == 0) {
         if (enable && rs) {
             WCHAR exe[520], cmd[540]; get_deployed_gui_exe(exe, 520);
             wcpy(cmd, 540, L"\""); wcat(cmd, 540, exe); wcat(cmd, 540, L"\"");
@@ -1105,22 +1044,28 @@ static BOOL create_lnk(LPCWSTR lnk, LPCWSTR target, LPCWSTR wdir) {
 static BOOL install_shortcuts_impl(LPWSTR out_d, size_t dc, LPWSTR out_p, size_t pc, BOOL rm_only) {
     static const GUID FID_DESK = {0xB4BFCC3A, 0xDB2C, 0x424C, {0xB0, 0x29, 0x7F, 0xE9, 0x9A, 0x87, 0xC6, 0x41}};
     static const GUID FID_PROG = {0xA77F5D77, 0x2E2B, 0x44C3, {0xA6, 0xA2, 0xAB, 0xA6, 0x01, 0x05, 0x4A, 0x51}};
-    WCHAR desk[520], prog[520];
-    if (!known_folder(&FID_DESK, L"JOTPILL_TEST_DESKTOP", desk, 520) || !known_folder(&FID_PROG, L"JOTPILL_TEST_PROGRAMS", prog, 520)) return 0;
-    ensure_dirs(desk); ensure_dirs(prog);
-    wcpy(out_d, dc, desk); wcat(out_d, dc, L"\\JotPill.lnk"); wcpy(out_p, pc, prog); wcat(out_p, pc, L"\\JotPill.lnk");
-    void(WAPI * scn)(LONG, UINT, void *, void *) = (void *)GetProcAddress(GetModuleHandleW(L"shell32.dll"), "SHChangeNotify");
-    if (rm_only) { BOOL a = DeleteFileW(out_d), b = DeleteFileW(out_p); if ((a || b) && scn) scn(0x08000000, 0, NULL, NULL); return a || b; }
-    WCHAR bindir[520], sdir[520], dw[520], dc_[520], sw[520], sc[520];
-    get_data_dir(bindir, 520); wcat(bindir, 520, L"\\bin"); ensure_dirs(bindir); dir_of_self(sdir, 520);
-    wcpy(sw, 520, sdir); wcat(sw, 520, L"jotpillw.exe"); wcpy(sc, 520, sdir); wcat(sc, 520, L"jotpill.exe");
-    wcpy(dw, 520, bindir); wcat(dw, 520, L"\\jotpillw.exe"); wcpy(dc_, 520, bindir); wcat(dc_, 520, L"\\jotpill.exe");
-    if (GetFileAttributesW(sw) != (DWORD)-1 && wicmp(sw, dw) != 0) CopyFileW(sw, dw, 0);
-    if (GetFileAttributesW(sc) != (DWORD)-1 && wicmp(sc, dc_) != 0) CopyFileW(sc, dc_, 0);
-    LPCWSTR tgt = (GetFileAttributesW(dw) != (DWORD)-1) ? dw : (GetFileAttributesW(sw) != (DWORD)-1 ? sw : dc_);
-    BOOL ok = create_lnk(out_d, tgt, bindir) && create_lnk(out_p, tgt, bindir);
-    if (ok && scn && !GetEnvironmentVariableW(L"JOTPILL_TEST_DESKTOP", desk, 16)) scn(0x08000000, 0, NULL, NULL);
-    return ok;
+    WCHAR *buf = (WCHAR *)halloc(8 * 520 * sizeof(WCHAR));
+    if (!buf) return 0;
+    WCHAR *desk = buf, *prog = buf + 520, *bindir = buf + 1040, *sdir = buf + 1560;
+    WCHAR *dw = buf + 2080, *dc_ = buf + 2600, *sw = buf + 3120, *sc = buf + 3640;
+    BOOL ok = 0;
+    if (known_folder(&FID_DESK, L"JOTPILL_TEST_DESKTOP", desk, 520) && known_folder(&FID_PROG, L"JOTPILL_TEST_PROGRAMS", prog, 520)) {
+        ensure_dirs(desk); ensure_dirs(prog);
+        wcpy(out_d, dc, desk); wcat(out_d, dc, L"\\JotPill.lnk"); wcpy(out_p, pc, prog); wcat(out_p, pc, L"\\JotPill.lnk");
+        void(WAPI * scn)(LONG, UINT, void *, void *) = (void *)GetProcAddress(GetModuleHandleW(L"shell32.dll"), "SHChangeNotify");
+        if (rm_only) { BOOL a = DeleteFileW(out_d), b = DeleteFileW(out_p); if ((a || b) && scn) scn(0x08000000, 0, NULL, NULL); ok = a || b; }
+        else {
+            get_data_dir(bindir, 520); wcat(bindir, 520, L"\\bin"); ensure_dirs(bindir); dir_of_self(sdir, 520);
+            wcpy(sw, 520, sdir); wcat(sw, 520, L"jotpillw.exe"); wcpy(sc, 520, sdir); wcat(sc, 520, L"jotpill.exe");
+            wcpy(dw, 520, bindir); wcat(dw, 520, L"\\jotpillw.exe"); wcpy(dc_, 520, bindir); wcat(dc_, 520, L"\\jotpill.exe");
+            if (GetFileAttributesW(sw) != (DWORD)-1 && wicmp(sw, dw) != 0) CopyFileW(sw, dw, 0);
+            if (GetFileAttributesW(sc) != (DWORD)-1 && wicmp(sc, dc_) != 0) CopyFileW(sc, dc_, 0);
+            LPCWSTR tgt = (GetFileAttributesW(dw) != (DWORD)-1) ? dw : (GetFileAttributesW(sw) != (DWORD)-1 ? sw : dc_);
+            ok = create_lnk(out_d, tgt, bindir) && create_lnk(out_p, tgt, bindir);
+            if (ok && scn && !GetEnvironmentVariableW(L"JOTPILL_TEST_DESKTOP", desk, 16)) scn(0x08000000, 0, NULL, NULL);
+        }
+    }
+    hfree(buf); return ok;
 }
 
 /* ==================== Application State & Geometry ==================== */
@@ -2418,19 +2363,25 @@ static int run_bench(void) {
     tl_push(&g.tl, L"Verify zero handle leak #perf", 1);
     sync_visible(); update_card_rects(); build_card_gdi(); wcpy(g.ram_lbl, 32, L"380 KB RAM");
 
-    /* 1. 1,000x parse */
     Task tmp; wcpy(tmp.raw, 224, L"\u63D0\u4EA4\u6210\u7EE9\u8868 @12-20 #UCAS !1");
+    for (int i = 0; i < 200; i++) task_parse(&tmp);
     QueryPerformanceCounter(&t0);
     for (int i = 0; i < 1000; i++) task_parse(&tmp);
     QueryPerformanceCounter(&t1);
     double parse_us = (double)(t1 - t0) * 1e6 / (double)freq / 1000.0;
 
-    /* 2. 1,000x Compact Pill SDF raster (112x52 PARGB: shadow + micro-gradient + specular + arc ring + dot) */
     g.cfg.pill_mode = 0; int pw, ph; pill_size(&pw, &ph);
     uint32_t *pbuf = (uint32_t *)halloc((SIZE_T)pw * ph * 4);
-    Canvas pc = {pbuf, pw, ph, 0, 1};
-    const Theme *th = cur_th();
-    QueryPerformanceCounter(&t0);
+    Canvas pc = {pbuf, pw, ph, 0, 1}; const Theme *th = cur_th();
+    for (int i = 0; i < 120; i++) {
+        memset(pbuf, 0, (SIZE_T)pw * ph * 4);
+        sdf_rrect_shadow(&pc, 8, 8, (float)(pw - 16), 36, 18, 6.5f, 2.4f, 92);
+        sdf_fill_rrect_grad(&pc, 8, 8, (float)(pw - 16), 36, 18, adj_rgb(th->pill_bg, 0.06f), th->pill_alpha, adj_rgb(th->pill_bg, -0.04f), th->pill_alpha);
+        sdf_stroke_rrect_grad(&pc, 8, 8, (float)(pw - 16), 36, 18, 1.05f, th->border_rgb, th->border_a, 12);
+        sdf_arc_ring(&pc, 27, 26, 8, 2.2f, 0.75f, th->track_rgb, th->track_a, th->accent);
+        sdf_circle(&pc, 27, 26, 2.3f, th->accent, 255);
+        if (i == 119) QueryPerformanceCounter(&t0);
+    }
     for (int i = 0; i < 1000; i++) {
         memset(pbuf, 0, (SIZE_T)pw * ph * 4);
         sdf_rrect_shadow(&pc, 8, 8, (float)(pw - 16), 36, 18, 6.5f, 2.4f, 92);
@@ -2440,51 +2391,34 @@ static int run_bench(void) {
         sdf_circle(&pc, 27, 26, 2.3f, th->accent, 255);
     }
     QueryPerformanceCounter(&t1);
-    double pill_us = (double)(t1 - t0) * 1e6 / (double)freq / 1000.0;
-    hfree(pbuf);
+    double pill_us = (double)(t1 - t0) * 1e6 / (double)freq / 1000.0; hfree(pbuf);
 
-    /* 3. 200x CardWindow 64px banded pure SDF & full SDF + ClearType text paint */
-    int cw = CARD_W, ch = CARD_H;
-    HDC sdc = GetDC(NULL), mdc = CreateCompatibleDC(sdc);
-    uint32_t *strip = NULL; HBITMAP sb = make_dib(mdc, cw, BAND_H, &strip);
-    HGDIOBJ ob = SelectObject(mdc, sb);
-
+    int cw = CARD_W, ch = CARD_H; HDC sdc = GetDC(NULL), mdc = CreateCompatibleDC(sdc);
+    uint32_t *strip = NULL; HBITMAP sb = make_dib(mdc, cw, BAND_H, &strip); HGDIOBJ ob = SelectObject(mdc, sb);
     QueryPerformanceCounter(&t0);
     for (int i = 0; i < 200; i++) {
         for (int by = 0; by < ch; by += BAND_H) {
-            int bh = (by + BAND_H <= ch) ? BAND_H : (ch - by);
-            Canvas cv = {strip, cw, bh, by, 0};
-            uint32_t bg = 0xFF000000u | th->bg;
-            for (int k = 0; k < cw * bh; k++) strip[k] = bg;
+            int bh = (by + BAND_H <= ch) ? BAND_H : (ch - by); Canvas cv = {strip, cw, bh, by, 0};
+            uint32_t bg = 0xFF000000u | th->bg; for (int k = 0; k < cw * bh; k++) strip[k] = bg;
             if (by < 48) sdf_fill_rect_grad(&cv, 0, 0, (float)cw, 48, th->accent, 14, th->accent, 0);
             sdf_fill_rrect(&cv, 12, 50, (float)(cw - 24), 34, 8, th->input_bg, 255);
             sdf_stroke_rrect_grad(&cv, 12, 50, (float)(cw - 24), 34, 8, 1.2f, th->accent, 240, 240);
             sdf_fill_rrect(&cv, 12, 92, (float)(cw - 24), 26, 7, th->surface, 255);
             for (int r = 0; r < 4; r++) {
-                float ry = 126.0f + r * 40.0f;
-                if (ry + 40 <= by || ry >= by + bh) continue;
+                float ry = 126.0f + r * 40.0f; if (ry + 40 <= by || ry >= by + bh) continue;
                 sdf_fill_rrect(&cv, 21, ry + 12, 16, 16, 4.5f, r == 3 ? th->accent : th->row_hover, 255);
                 if (r == 3) sdf_checkmark(&cv, 29, ry + 20, 11, 1.8f, 1.0f, th->accent_text, 255);
                 sdf_fill_rrect(&cv, 180, ry + 11, 52, 18, 5, th->tag, 42);
             }
         }
     }
-    QueryPerformanceCounter(&t1);
-    double card_sdf_us = (double)(t1 - t0) * 1e6 / (double)freq / 200.0;
-
+    QueryPerformanceCounter(&t1); double card_sdf_us = (double)(t1 - t0) * 1e6 / (double)freq / 200.0;
     QueryPerformanceCounter(&t0);
-    for (int i = 0; i < 200; i++) {
-        for (int by = 0; by < ch; by += BAND_H) {
-            int bh = (by + BAND_H <= ch) ? BAND_H : (ch - by);
-            Canvas cv = {strip, cw, bh, by, 0};
-            paint_card_band(&cv, mdc, cw, ch);
-        }
+    for (int i = 0; i < 200; i++) for (int by = 0; by < ch; by += BAND_H) {
+        Canvas cv = {strip, cw, (by + BAND_H <= ch) ? BAND_H : (ch - by), by, 0}; paint_card_band(&cv, mdc, cw, ch);
     }
-    QueryPerformanceCounter(&t1);
-    double card_us = (double)(t1 - t0) * 1e6 / (double)freq / 200.0;
-    SelectObject(mdc, ob); DeleteObject(sb); DeleteDC(mdc); ReleaseDC(NULL, sdc);
-    free_card_gdi(); tl_free(&g.tl);
-
+    QueryPerformanceCounter(&t1); double card_us = (double)(t1 - t0) * 1e6 / (double)freq / 200.0;
+    SelectObject(mdc, ob); DeleteObject(sb); DeleteDC(mdc); ReleaseDC(NULL, sdc); free_card_gdi(); tl_free(&g.tl);
     WCHAR line[288]; wcpy(line, 288, L"JotPill v0.3.0 Native C17 Benchmark (QPC)\n  parse_us=");
     wcat_f(line, 288, parse_us, 2); wcat(line, 288, L"\n  pill_sdf_us="); wcat_f(line, 288, pill_us, 2);
     wcat(line, 288, L"\n  card_sdf_us="); wcat_f(line, 288, card_sdf_us, 2);
@@ -2555,6 +2489,7 @@ static void spawn_gui_exe(void) {
     if (CreateProcessW(exe, cmd, NULL, NULL, 0, 0x08000208, NULL, NULL, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
 }
 
+static WCHAR cli_b[3][520];
 static int run_cli(int argc, LPWSTR *argv) {
     int a = 1; while (a < argc && wicmp(argv[a], L"--plain") == 0) a++;
     if (a >= argc) { spawn_gui_exe(); return 0; }
@@ -2562,14 +2497,14 @@ static int run_cli(int argc, LPWSTR *argv) {
     if (wicmp(cmd, L"--foreground") == 0) return run_gui();
     if (wicmp(cmd, L"-v") == 0 || wicmp(cmd, L"--version") == 0) { out_w(L"jotpill 0.3.0\n"); return 0; }
     if (wicmp(cmd, L"-h") == 0 || wicmp(cmd, L"--help") == 0) {
-        out_w(L"jotpill 0.3.0 — Native C17 Floating Todo Capsule & CLI\nCommands: add, ls/list, done, undo, rm, clear, theme, shortcut, autostart, mem, path, bench\n");
+        out_w(L"jotpill 0.3.0 \u2014 Native C17 Floating Todo Capsule & CLI\nCommands: add, ls/list, done, undo, rm, clear, theme, shortcut, autostart, mem, path, bench\n");
         return 0;
     }
     if (wicmp(cmd, L"bench") == 0) return run_bench();
     if (wicmp(cmd, L"--snapshot") == 0 && a + 1 < argc) return run_snapshot(argv[a + 1]);
     if (wicmp(cmd, L"path") == 0) {
-        WCHAR d[520], t[520], c[520]; get_data_dir(d, 520); get_data_file(t, 520, L"todo.md"); get_data_file(c, 520, L"config.ini");
-        out_w(L"data:   "); out_w(d); out_w(L"\ntodo:   "); out_w(t); out_w(L"\nconfig: "); out_w(c); out_w(L"\n"); return 0;
+        get_data_dir(cli_b[0], 520); get_data_file(cli_b[1], 520, L"todo.md"); get_data_file(cli_b[2], 520, L"config.ini");
+        out_w(L"data:   "); out_w(cli_b[0]); out_w(L"\ntodo:   "); out_w(cli_b[1]); out_w(L"\nconfig: "); out_w(cli_b[2]); out_w(L"\n"); return 0;
     }
     if (wicmp(cmd, L"mem") == 0) {
         HWND h = FindWindowW(L"JotPillPillWnd", NULL);
@@ -2578,25 +2513,24 @@ static int run_cli(int argc, LPWSTR *argv) {
         if (!query_proc_mem(pid, &ws, &pws, &priv)) { err_w(L"Error: unable to query memory.\n"); return 1; }
         HANDLE hp = OpenProcess(0x1000, 0, pid);
         DWORD gdi = hp ? GetGuiResources(hp, 0) : 0, usr = hp ? GetGuiResources(hp, 1) : 0; if (hp) CloseHandle(hp);
-        WCHAR b[448]; wcpy(b, 448, L"JotPill GUI (PID "); wcat_i(b, 448, pid);
-        wcat(b, 448, L")\n  Private WS:     "); wcat_f(b, 448, (double)pws / 1048576.0, 2); wcat(b, 448, L" MB ("); wcat_i(b, 448, (int64_t)(pws / 1024));
-        wcat(b, 448, L" KB)\n  Total WS:       "); wcat_f(b, 448, (double)ws / 1048576.0, 2); wcat(b, 448, L" MB ("); wcat_i(b, 448, (int64_t)(ws / 1024));
-        wcat(b, 448, L" KB)\n  Private Commit: "); wcat_f(b, 448, (double)priv / 1048576.0, 2); wcat(b, 448, L" MB ("); wcat_i(b, 448, (int64_t)(priv / 1024));
-        wcat(b, 448, L" KB)\n  GDI / USER:     "); wcat_i(b, 448, gdi); wcat(b, 448, L" GDI handles \u00B7 "); wcat_i(b, 448, usr); wcat(b, 448, L" USER handles\n");
+        WCHAR *b = cli_b[0]; wcpy(b, 520, L"JotPill GUI (PID "); wcat_i(b, 520, pid);
+        wcat(b, 520, L")\n  Private WS:     "); wcat_f(b, 520, (double)pws / 1048576.0, 2); wcat(b, 520, L" MB ("); wcat_i(b, 520, (int64_t)(pws / 1024));
+        wcat(b, 520, L" KB)\n  Total WS:       "); wcat_f(b, 520, (double)ws / 1048576.0, 2); wcat(b, 520, L" MB ("); wcat_i(b, 520, (int64_t)(ws / 1024));
+        wcat(b, 520, L" KB)\n  Private Commit: "); wcat_f(b, 520, (double)priv / 1048576.0, 2); wcat(b, 520, L" MB ("); wcat_i(b, 520, (int64_t)(priv / 1024));
+        wcat(b, 520, L" KB)\n  GDI / USER:     "); wcat_i(b, 520, gdi); wcat(b, 520, L" GDI handles \u00B7 "); wcat_i(b, 520, usr); wcat(b, 520, L" USER handles\n");
         out_w(b); return 0;
     }
     if (wicmp(cmd, L"shortcut") == 0) {
         BOOL rm = (a + 1 < argc && wicmp(argv[a + 1], L"--remove") == 0);
-        WCHAR d[520], p[520]; BOOL ok = install_shortcuts_impl(d, 520, p, 520, rm);
+        BOOL ok = install_shortcuts_impl(cli_b[0], 520, cli_b[1], 520, rm);
         if (rm) { out_w(ok ? L"Removed JotPill shortcuts.\n" : L"No JotPill shortcuts found.\n"); return 0; }
         if (!ok) { err_w(L"Error: failed to create shortcuts.\n"); return 1; }
-        out_w(L"Desktop:    "); out_w(d); out_w(L"\nStart Menu: "); out_w(p); out_w(L"\n"); return 0;
+        out_w(L"Desktop:    "); out_w(cli_b[0]); out_w(L"\nStart Menu: "); out_w(cli_b[1]); out_w(L"\n"); return 0;
     }
     if (wicmp(cmd, L"autostart") == 0) {
         LPCWSTR act = (a + 1 < argc && wicmp(argv[a + 1], L"--plain") != 0) ? argv[a + 1] : L"status";
         if (wicmp(act, L"status") == 0) {
-            WCHAR v[520];
-            if (autostart_query(v, 520)) { out_w(L"Autostart: enabled ("); out_w(v); out_w(L")\n"); } else out_w(L"Autostart: disabled\n");
+            if (autostart_query(cli_b[0], 520)) { out_w(L"Autostart: enabled ("); out_w(cli_b[0]); out_w(L")\n"); } else out_w(L"Autostart: disabled\n");
             return 0;
         }
         if (wicmp(act, L"on") == 0) { autostart_set(1); out_w(L"Autostart enabled.\n"); return 0; }

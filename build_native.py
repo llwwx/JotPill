@@ -74,10 +74,27 @@ def _find_msvc_vcvars() -> str | None:
     vswhere = r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
     if not os.path.isfile(vswhere):
         return None
-    q = "-latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath"
-    out = subprocess.check_output([vswhere, *q.split()], text=True).strip()
-    cand = os.path.join(out, "VC", "Auxiliary", "Build", "vcvars64.bat")
-    return cand if os.path.isfile(cand) else None
+    req = "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
+    for extra in ([], ["-prerelease"]):
+        args = [
+            vswhere,
+            "-latest",
+            "-products",
+            "*",
+            *extra,
+            "-requires",
+            req,
+            "-property",
+            "installationPath",
+        ]
+        try:
+            out = subprocess.check_output(args, text=True).strip()
+        except Exception:
+            continue
+        cand = os.path.join(out, "VC", "Auxiliary", "Build", "vcvars64.bat")
+        if out and os.path.isfile(cand):
+            return cand
+    return None
 
 
 def _find_clang_lld() -> tuple[str, str, str] | None:
@@ -99,7 +116,7 @@ def _find_clang_lld() -> tuple[str, str, str] | None:
 def _run(cmd: list[str] | str, shell: bool = False) -> None:
     proc = subprocess.run(cmd, shell=shell, capture_output=True, text=True)
     if proc.returncode != 0:
-        raise RuntimeError(f"Build failed ({proc.returncode}):\n{proc.stdout}\n{proc.stderr}")
+        raise RuntimeError(f"Build failed ({proc.returncode}): {cmd}\n{proc.stdout}\n{proc.stderr}")
 
 
 def build_all(out_dir: str = OUT_DIR) -> tuple[str, str]:
@@ -115,18 +132,27 @@ def build_all(out_dir: str = OUT_DIR) -> tuple[str, str]:
     try:
         vcvars = _find_msvc_vcvars()
         if shutil.which("cl") or vcvars:
-            pfx = f'call "{vcvars}" >nul && ' if vcvars and not shutil.which("cl") else ""
+            bat = os.path.join(out_dir, "_build_msvc.cmd")
+            lines = ["@echo off"]
+            if vcvars and not shutil.which("cl"):
+                lines.append(f'call "{vcvars}" >nul || exit /b 1')
             for exe, sub, entry, is_gui in targets:
                 obj, macro = exe + ".obj", ("/DJOTPILL_GUI_SUBSYSTEM" if is_gui else "")
-                cmd = (
-                    f"{pfx}cl /nologo /std:c17 /O2 /GS- /Gy /Gw /DNDEBUG /utf-8 {macro} "
-                    f'/c "{CSRC}" "/Fo{obj}" && link /NOLOGO /NODEFAULTLIB /OPT:REF /OPT:ICF '
-                    f'/STACK:131072,8192 /SUBSYSTEM:{sub} /ENTRY:{entry} "{obj}" "{res_path}" '
-                    f'{" ".join(LIBS)} "/OUT:{exe}"'
+                lines.append(
+                    f'cl /nologo /std:c17 /O2 /GS- /Gs999999 /Gy /Gw /DNDEBUG /utf-8 {macro} /c "{CSRC}" "/Fo{obj}" || exit /b 1'
                 )
-                _run(cmd, shell=True)
-                if os.path.isfile(obj):
-                    os.remove(obj)
+                lines.append(
+                    f"link /NOLOGO /NODEFAULTLIB /OPT:REF /OPT:ICF /STACK:131072,16384 /SUBSYSTEM:{sub} "
+                    f'/ENTRY:{entry} "{obj}" "{res_path}" {" ".join(LIBS)} "/OUT:{exe}" || exit /b 1'
+                )
+            with open(bat, "w", encoding="utf-8", newline="\r\n") as f:
+                f.write("\n".join(lines) + "\n")
+            try:
+                _run(["cmd.exe", "/d", "/c", bat])
+            finally:
+                for p in (bat, targets[0][0] + ".obj", targets[1][0] + ".obj"):
+                    if os.path.isfile(p):
+                        os.remove(p)
             return targets[0][0], targets[1][0]
 
         clang_info = _find_clang_lld()
@@ -146,7 +172,7 @@ def build_all(out_dir: str = OUT_DIR) -> tuple[str, str]:
                 "-ffunction-sections",
                 "-fdata-sections",
             ]
-            lflags = ["/NOLOGO", "/NODEFAULTLIB", "/OPT:REF", "/OPT:ICF", "/STACK:131072,8192"]
+            lflags = ["/NOLOGO", "/NODEFAULTLIB", "/OPT:REF", "/OPT:ICF", "/STACK:131072,16384"]
             for exe, sub, entry, is_gui in targets:
                 obj = exe + ".obj"
                 mac = ["-DJOTPILL_GUI_SUBSYSTEM"] if is_gui else []
@@ -170,22 +196,40 @@ def build_all(out_dir: str = OUT_DIR) -> tuple[str, str]:
 
         gcc = shutil.which("gcc")
         if gcc:
+            res_obj, windres = res_path, shutil.which("windres")
+            if windres:
+                res_obj = os.path.join(out_dir, "_jotpill_res.o")
+                _run([windres, res_path, "-O", "coff", res_obj])
             gflags = [
                 "-std=c17",
                 "-O2",
-                "-Os",
                 "-flto",
                 "-s",
                 "-nostdlib",
                 "-fno-ident",
-                "-Wl,--stack,131072,8192",
+                "-mno-stack-arg-probe",
+                "-Wl,--stack,131072,16384",
             ]
             glibs = ["-lkernel32", "-luser32", "-lgdi32", "-lshell32"]
-            for exe, _, entry, is_gui in targets:
-                sub = ["-mwindows", "-DJOTPILL_GUI_SUBSYSTEM"] if is_gui else ["-mconsole"]
-                _run(
-                    [gcc, *gflags, *sub, f"-Wl,--entry={entry}", CSRC, res_path, *glibs, "-o", exe]
-                )
+            try:
+                for exe, _, entry, is_gui in targets:
+                    sub = ["-mwindows", "-DJOTPILL_GUI_SUBSYSTEM"] if is_gui else ["-mconsole"]
+                    _run(
+                        [
+                            gcc,
+                            *gflags,
+                            *sub,
+                            f"-Wl,--entry={entry}",
+                            CSRC,
+                            res_obj,
+                            *glibs,
+                            "-o",
+                            exe,
+                        ]
+                    )
+            finally:
+                if res_obj != res_path and os.path.isfile(res_obj):
+                    os.remove(res_obj)
             return targets[0][0], targets[1][0]
         raise RuntimeError(
             "No supported C17 compiler found (MSVC cl.exe, Clang+LLD, or MinGW gcc)."
