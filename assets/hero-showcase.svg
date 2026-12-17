@@ -1,0 +1,372 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" role="img" aria-label="JotPill v0.2 Floating Todo Capsule &amp; Quick-Peek Panel Showcase">
+  <defs>
+    <!-- Hero Canvas Background -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0D12"/>
+      <stop offset="55%" stop-color="#10131C"/>
+      <stop offset="100%" stop-color="#0C1118"/>
+    </linearGradient>
+    <radialGradient id="emeraldGlow" cx="22%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="indigoGlow" cx="82%" cy="80%" r="45%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Micro-Gradient Pill Surface & Card Ambient Wash -->
+    <linearGradient id="pillGlass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#222229" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#111115" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="pillSpecular" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="cardTopWash" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Shadows -->
+    <filter id="cardShadow" x="-12%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000000" flood-opacity="0.58"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <filter id="pillShadow" x="-18%" y="-40%" width="136%" height="200%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- RAM Bar Gradients -->
+    <linearGradient id="ramJot" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="ramMuted" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3F4454"/>
+      <stop offset="100%" stop-color="#52586B"/>
+    </linearGradient>
+    <linearGradient id="ramHeavy" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5B3A49"/>
+      <stop offset="100%" stop-color="#9F3F56"/>
+    </linearGradient>
+
+    <style>
+      .sans { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont, sans-serif; }
+      .mono { font-family: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer Rounded Hero Canvas -->
+  <rect x="0.5" y="0.5" width="1119" height="659" rx="18" fill="url(#bgGrad)" stroke="#232735" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="1119" height="659" rx="18" fill="url(#emeraldGlow)"/>
+  <rect x="0.5" y="0.5" width="1119" height="659" rx="18" fill="url(#indigoGlow)"/>
+
+  <!-- Subtle Architectural Dot Grid -->
+  <g fill="#FFFFFF" fill-opacity="0.035">
+    <circle cx="48" cy="48" r="1.2"/><circle cx="88" cy="48" r="1.2"/><circle cx="128" cy="48" r="1.2"/>
+    <circle cx="48" cy="88" r="1.2"/><circle cx="88" cy="88" r="1.2"/><circle cx="128" cy="88" r="1.2"/>
+    <circle cx="992" cy="572" r="1.2"/><circle cx="1032" cy="572" r="1.2"/><circle cx="1072" cy="572" r="1.2"/>
+    <circle cx="992" cy="612" r="1.2"/><circle cx="1032" cy="612" r="1.2"/><circle cx="1072" cy="612" r="1.2"/>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- TOP HEADER BRANDING BAR                                             -->
+  <!-- =================================================================== -->
+  <g transform="translate(46, 36)">
+    <!-- Squircle Brand Icon (matching assets/jotpill.ico) -->
+    <rect x="0" y="2" width="32" height="32" rx="9" fill="url(#pillGlass)" stroke="url(#pillSpecular)" stroke-width="1.4"/>
+    <circle cx="16" cy="18" r="9" fill="#10B981" fill-opacity="0.12"/>
+    <circle cx="16" cy="18" r="8.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2.3"/>
+    <circle cx="16" cy="18" r="8.5" fill="none" stroke="#10B981" stroke-width="2.3" stroke-linecap="round"
+            stroke-dasharray="40 14" transform="rotate(-90 16 18)"/>
+    <path d="M12.5 18.2 L15.1 20.8 L19.8 15.6" fill="none" stroke="#F4F4F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="44" y="20" class="sans" fill="#F4F4F5" font-size="22" font-weight="700" letter-spacing="-0.4">JotPill</text>
+    <rect x="118" y="4" width="44" height="19" rx="9.5" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-opacity="0.38"/>
+    <text x="140" y="17" text-anchor="middle" class="mono" fill="#34D399" font-size="10.5" font-weight="700">v0.2</text>
+    <text x="172" y="19" class="sans" fill="#8E8E98" font-size="13.5" font-weight="400">Ultra-Low-Memory Floating Todo Capsule &amp; Quick-Peek Panel</text>
+
+    <!-- Right Feature Pills -->
+    <g transform="translate(714, 4)">
+      <rect x="0" y="0" width="96" height="24" rx="12" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.35"/>
+      <text x="48" y="16" text-anchor="middle" class="mono" fill="#34D399" font-size="11" font-weight="600">0.9 MB WS</text>
+
+      <rect x="106" y="0" width="96" height="24" rx="12" fill="#6366F1" fill-opacity="0.14" stroke="#6366F1" stroke-opacity="0.35"/>
+      <text x="154" y="16" text-anchor="middle" class="mono" fill="#A5B4FC" font-size="11" font-weight="600">0.0% IDLE</text>
+
+      <rect x="212" y="0" width="102" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.14"/>
+      <text x="263" y="16" text-anchor="middle" class="mono" fill="#E4E4E7" font-size="11" font-weight="600">0 DEPS · -OO</text>
+    </g>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- LEFT COLUMN: DUAL CAPSULES + 4 THEMES + CLI + RAM CHART             -->
+  <!-- =================================================================== -->
+
+  <!-- Section 1: Dual Floating Capsule Modes (Surface A - PARGB Micro-Glass) -->
+  <g transform="translate(46, 102)">
+    <text x="0" y="12" class="mono" fill="#71717A" font-size="10.5" font-weight="600" letter-spacing="1.2">SURFACE A · PARGB MICRO-GLASS CAPSULES · EDGE AUTO-TUCK</text>
+
+    <!-- Compact Capsule -->
+    <g transform="translate(0, 26)" filter="url(#pillShadow)">
+      <rect x="0" y="0" width="124" height="44" rx="22" fill="url(#pillGlass)" stroke="url(#pillSpecular)" stroke-width="1.2"/>
+      <circle cx="24" cy="22" r="9.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="2.6"/>
+      <circle cx="24" cy="22" r="9.5" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round"
+              stroke-dasharray="44.8 15" transform="rotate(-90 24 22)"/>
+      <circle cx="24" cy="22" r="4.8" fill="#10B981" fill-opacity="0.25"/>
+      <circle cx="24" cy="22" r="2.7" fill="#10B981" filter="url(#softGlow)"/>
+      <text x="44" y="27" class="sans" fill="#F4F4F5" font-size="14" font-weight="500">3 待办</text>
+    </g>
+    <text x="62" y="88" text-anchor="middle" class="sans" fill="#71717A" font-size="11">Compact · Ctrl+Wheel α</text>
+
+    <!-- Morph Arrow -->
+    <g transform="translate(136, 48)">
+      <line x1="0" y1="0" x2="24" y2="0" stroke="#3F3F46" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M21 -4 L27 0 L21 4" fill="none" stroke="#10B981" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="13" y="18" text-anchor="middle" class="mono" fill="#71717A" font-size="9.5">Wheel</text>
+    </g>
+
+    <!-- Focus-Peek Capsule -->
+    <g transform="translate(174, 26)" filter="url(#pillShadow)">
+      <rect x="0" y="0" width="286" height="44" rx="22" fill="url(#pillGlass)" stroke="url(#pillSpecular)" stroke-width="1.2"/>
+      <circle cx="24" cy="22" r="9.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="2.6"/>
+      <circle cx="24" cy="22" r="9.5" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round"
+              stroke-dasharray="44.8 15" transform="rotate(-90 24 22)"/>
+      <circle cx="24" cy="22" r="4.8" fill="#10B981" fill-opacity="0.25"/>
+      <circle cx="24" cy="22" r="2.7" fill="#10B981"/>
+      <circle cx="45" cy="22" r="3.4" fill="#F43F5E"/>
+      <text x="56" y="27" class="sans" fill="#F4F4F5" font-size="14" font-weight="400">提交成绩表 · @12-20</text>
+      <rect x="236" y="11" width="36" height="22" rx="11" fill="#10B981" fill-opacity="0.18"/>
+      <text x="254" y="26" text-anchor="middle" class="sans" fill="#34D399" font-size="11.5" font-weight="700">+2</text>
+    </g>
+    <text x="317" y="88" text-anchor="middle" class="sans" fill="#71717A" font-size="11">Focus-Peek · Shift+Wheel Task</text>
+
+    <!-- Edge-Tuck Accent Handle Preview -->
+    <g transform="translate(502, 26)" filter="url(#pillShadow)">
+      <rect x="0" y="0" width="78" height="44" rx="10" fill="#14161E" stroke="#262A36" stroke-width="1"/>
+      <line x1="77" y1="2" x2="77" y2="42" stroke="#3F4454" stroke-width="1.5"/>
+      <!-- Glowing tucked edge handle tab -->
+      <path d="M77 6 H66 A16 16 0 0 0 66 38 H77 Z" fill="url(#pillGlass)" stroke="url(#pillSpecular)" stroke-width="1"/>
+      <rect x="65" y="13" width="4" height="18" rx="2" fill="#10B981" filter="url(#softGlow)"/>
+      <text x="10" y="26" class="mono" fill="#71717A" font-size="9.5">12px</text>
+    </g>
+    <text x="541" y="88" text-anchor="middle" class="sans" fill="#71717A" font-size="11">Edge Tuck</text>
+  </g>
+
+  <!-- Section 2: Four Built-in Curated Themes Strip -->
+  <g transform="translate(46, 214)">
+    <text x="0" y="12" class="mono" fill="#71717A" font-size="10.5" font-weight="600" letter-spacing="1.2">4 CURATED THEMES · INSTANT HOT-SWITCH</text>
+
+    <g transform="translate(0, 24)">
+      <rect x="0" y="0" width="136" height="66" rx="10" fill="#131316" stroke="#10B981" stroke-width="1.3"/>
+      <circle cx="18" cy="20" r="5" fill="#10B981"/>
+      <circle cx="32" cy="20" r="5" fill="#6366F1"/>
+      <circle cx="46" cy="20" r="5" fill="#F4F4F5"/>
+      <text x="14" y="45" class="sans" fill="#F4F4F5" font-size="12.5" font-weight="600">Obsidian</text>
+      <text x="14" y="58" class="mono" fill="#71717A" font-size="9.5">#131316 · Default</text>
+    </g>
+
+    <g transform="translate(148, 24)">
+      <rect x="0" y="0" width="136" height="66" rx="10" fill="#FAFAFC" stroke="#D4D4DC" stroke-width="1.2"/>
+      <circle cx="18" cy="20" r="5" fill="#059669"/>
+      <circle cx="32" cy="20" r="5" fill="#4F46E5"/>
+      <circle cx="46" cy="20" r="5" fill="#18181B"/>
+      <text x="14" y="45" class="sans" fill="#18181B" font-size="12.5" font-weight="600">Frost</text>
+      <text x="14" y="58" class="mono" fill="#71717A" font-size="9.5">#FAFAFC · Daylight</text>
+    </g>
+
+    <g transform="translate(296, 24)">
+      <rect x="0" y="0" width="136" height="66" rx="10" fill="#2E3440" stroke="#434C5E" stroke-width="1.2"/>
+      <circle cx="18" cy="20" r="5" fill="#88C0D0"/>
+      <circle cx="32" cy="20" r="5" fill="#81A1C1"/>
+      <circle cx="46" cy="20" r="5" fill="#ECEFF4"/>
+      <text x="14" y="45" class="sans" fill="#ECEFF4" font-size="12.5" font-weight="600">Nord</text>
+      <text x="14" y="58" class="mono" fill="#9AA5B8" font-size="9.5">#2E3440 · Arctic</text>
+    </g>
+
+    <g transform="translate(444, 24)">
+      <rect x="0" y="0" width="136" height="66" rx="10" fill="#232136" stroke="#393552" stroke-width="1.2"/>
+      <circle cx="18" cy="20" r="5" fill="#EA9A97"/>
+      <circle cx="32" cy="20" r="5" fill="#C4A7E7"/>
+      <circle cx="46" cy="20" r="5" fill="#E0DEF4"/>
+      <text x="14" y="45" class="sans" fill="#E0DEF4" font-size="12.5" font-weight="600">Rosé Pine</text>
+      <text x="14" y="58" class="mono" fill="#908CAA" font-size="9.5">#232136 · Moon</text>
+    </g>
+  </g>
+
+  <!-- Section 3: CLI Zero-Polling Sync + Native Shortcut -->
+  <g transform="translate(46, 330)">
+    <text x="0" y="12" class="mono" fill="#71717A" font-size="10.5" font-weight="600" letter-spacing="1.2">ZERO-POLLING CLI ↔ GUI SYNC · NATIVE DESKTOP SHORTCUT</text>
+
+    <rect x="0" y="24" width="580" height="114" rx="12" fill="#0D0F15" stroke="#262A36" stroke-width="1.1"/>
+    <circle cx="18" cy="40" r="4" fill="#3F3F46"/>
+    <circle cx="32" cy="40" r="4" fill="#3F3F46"/>
+    <circle cx="46" cy="40" r="4" fill="#3F3F46"/>
+    <text x="64" y="44" class="mono" fill="#71717A" font-size="10.5">powershell · WM_APP+1 atomic sync &amp; COM IShellLinkW</text>
+
+    <text x="18" y="70" class="mono" font-size="12"><tspan fill="#10B981">$ </tspan><tspan fill="#F4F4F5">jotpill add "提交成绩表 </tspan><tspan fill="#F59E0B">@12-20 </tspan><tspan fill="#A5B4FC">#UCAS </tspan><tspan fill="#F43F5E">!1</tspan><tspan fill="#F4F4F5">"</tspan></text>
+
+    <text x="18" y="94" class="mono" font-size="11.5"><tspan fill="#34D399">Added #1: </tspan><tspan fill="#E4E4E7">[ ] </tspan><tspan fill="#F43F5E">!1 </tspan><tspan fill="#F4F4F5">提交成绩表 </tspan><tspan fill="#F59E0B">@12-20 </tspan><tspan fill="#A5B4FC">#UCAS </tspan><tspan fill="#71717A">(synced)</tspan></text>
+
+    <text x="18" y="120" class="mono" font-size="11.5"><tspan fill="#10B981">$ </tspan><tspan fill="#D4D4D8">jotpill shortcut</tspan><tspan fill="#71717A">  → Desktop &amp; Start Menu JotPill.lnk (6-DPI .ico)</tspan></text>
+  </g>
+
+  <!-- Section 4: Honest Measured RAM Comparison Chart -->
+  <g transform="translate(46, 492)">
+    <text x="0" y="12" class="mono" fill="#71717A" font-size="10.5" font-weight="600" letter-spacing="1.2">MEASURED MEMORY FOOTPRINT (WINDOWS 11 x64 · -OO DAEMON)</text>
+
+    <rect x="0" y="24" width="580" height="118" rx="12" fill="#11131B" stroke="#242834" stroke-width="1"/>
+
+    <!-- Row 1: JotPill v0.2 (Post-30x Collapse) -->
+    <text x="18" y="50" class="sans" fill="#F4F4F5" font-size="12.5" font-weight="600">JotPill v0.2 (Pill)</text>
+    <rect x="168" y="38" width="16" height="14" rx="7" fill="url(#ramJot)"/>
+    <text x="192" y="50" class="mono" font-size="11"><tspan fill="#34D399" font-weight="700">0.9 MB WS</tspan><tspan fill="#71717A">  (0.7 MB init · 8.2 MB Priv · 0 GDI leak)</tspan></text>
+
+    <!-- Row 2: Tkinter -->
+    <text x="18" y="76" class="sans" fill="#A1A1AA" font-size="12">Python + Tkinter</text>
+    <rect x="168" y="64" width="66" height="13" rx="6.5" fill="url(#ramMuted)"/>
+    <text x="242" y="75" class="mono" fill="#A1A1AA" font-size="11">~25 MB</text>
+
+    <!-- Row 3: PyQt6 / PySide6 -->
+    <text x="18" y="102" class="sans" fill="#A1A1AA" font-size="12">Qt / PySide6 App</text>
+    <rect x="168" y="90" width="154" height="13" rx="6.5" fill="url(#ramMuted)"/>
+    <text x="330" y="101" class="mono" fill="#A1A1AA" font-size="11">~65 MB</text>
+
+    <!-- Row 4: Electron -->
+    <text x="18" y="128" class="sans" fill="#A1A1AA" font-size="12">Electron Todo App</text>
+    <rect x="168" y="116" width="332" height="13" rx="6.5" fill="url(#ramHeavy)"/>
+    <text x="508" y="127" class="mono" fill="#FDA4AF" font-size="11">~180 MB</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- RIGHT COLUMN: EXPANDED OBSIDIAN CARD (SURFACE B - DWM + GDI+ v0.2)  -->
+  <!-- =================================================================== -->
+  <g transform="translate(682, 102)">
+    <text x="0" y="12" class="mono" fill="#71717A" font-size="10.5" font-weight="600" letter-spacing="1.2">SURFACE B · DWM + GDI+ PANEL · @DUE · KEYBOARD · UNDO</text>
+
+    <g transform="translate(0, 26)" filter="url(#cardShadow)">
+      <rect x="0" y="0" width="390" height="498" rx="14" fill="#131316" stroke="#2A2A32" stroke-width="1.2"/>
+      <!-- Top Ambient Emerald Wash -->
+      <rect x="1" y="1" width="388" height="56" rx="13" fill="url(#cardTopWash)"/>
+
+      <!-- Zone 1: Header Bar + Inline Micro-Tooltip -->
+      <g transform="translate(18, 15)">
+        <text x="0" y="19" class="sans" fill="#F4F4F5" font-size="17" font-weight="700">JotPill</text>
+        <rect x="64" y="2" width="66" height="23" rx="11.5" fill="#18181E" stroke="#2A2A32" stroke-width="1"/>
+        <circle cx="75" cy="13.5" r="2.8" fill="#10B981"/>
+        <text x="84" y="17.5" class="sans" fill="#9E9EA8" font-size="11.5" font-weight="600">3 待办</text>
+
+        <!-- Inline Hover Tooltip Pill -->
+        <rect x="158" y="2.5" width="62" height="22" rx="11" fill="#18181E" stroke="#2E2E3A" stroke-width="1"/>
+        <text x="189" y="17" text-anchor="middle" class="sans" fill="#E4E4E7" font-size="10.8">焦点胶囊</text>
+
+        <!-- 4 Minimalist Header Icon Buttons -->
+        <g transform="translate(230, 0)">
+          <rect x="0" y="0" width="28" height="28" rx="7" fill="transparent"/>
+          <circle cx="14" cy="14" r="6" fill="none" stroke="#8E8E98" stroke-width="1.5"/>
+          <circle cx="14" cy="14" r="3.4" fill="#10B981"/>
+          <rect x="33" y="0" width="28" height="28" rx="7" fill="#10B981" fill-opacity="0.16"/>
+          <rect x="39" y="9" width="16" height="10" rx="5" fill="none" stroke="#10B981" stroke-width="1.5"/>
+          <circle cx="44" cy="14" r="2.1" fill="#10B981"/>
+          <line x1="48" y1="14" x2="52" y2="14" stroke="#10B981" stroke-width="1.5" stroke-linecap="round"/>
+          <rect x="66" y="0" width="28" height="28" rx="7" fill="transparent"/>
+          <line x1="75" y1="9" x2="85" y2="9" stroke="#8E8E98" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="77" y1="9" x2="75" y2="15" stroke="#8E8E98" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="83" y1="9" x2="85" y2="15" stroke="#8E8E98" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="73.5" y1="15.5" x2="86.5" y2="15.5" stroke="#8E8E98" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="80" y1="15.5" x2="80" y2="21.5" stroke="#8E8E98" stroke-width="1.5" stroke-linecap="round"/>
+          <rect x="99" y="0" width="28" height="28" rx="7" fill="transparent"/>
+          <line x1="107.5" y1="14" x2="118.5" y2="14" stroke="#8E8E98" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+      </g>
+
+      <!-- Zone 2: Command-Palette Quick Input Bar -->
+      <g transform="translate(15, 56)">
+        <rect x="-2" y="-2" width="364" height="44" rx="11" fill="none" stroke="#10B981" stroke-opacity="0.22" stroke-width="3"/>
+        <rect x="0" y="0" width="360" height="40" rx="9" fill="#1A1A20" stroke="#10B981" stroke-width="1.4"/>
+        <line x1="13" y1="20" x2="23" y2="20" stroke="#10B981" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="18" y1="15" x2="18" y2="25" stroke="#10B981" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="34" y="24.5" class="sans" fill="#71717A" font-size="13">添加待办… 支持 #标签 @时间 !1 !2</text>
+        <rect x="33" y="12" width="1.5" height="16" rx="0.75" fill="#10B981"/>
+      </g>
+
+      <!-- Zone 3A: Filter Tabs Segmented Micro-Bar -->
+      <g transform="translate(15, 108)">
+        <rect x="0" y="0" width="360" height="32" rx="8" fill="#18181E"/>
+        <rect x="3" y="3" width="116" height="26" rx="6" fill="#212128" stroke="#2E2E38" stroke-width="1"/>
+        <text x="61" y="20" text-anchor="middle" class="sans" fill="#F4F4F5" font-size="12.5" font-weight="500">全部 4</text>
+        <text x="180" y="20" text-anchor="middle" class="sans" fill="#8E8E98" font-size="12.5">待办 3</text>
+        <text x="299" y="20" text-anchor="middle" class="sans" fill="#8E8E98" font-size="12.5">已完成 1</text>
+      </g>
+
+      <!-- Zone 3B: Vector Task Rows with @due & #tag chips -->
+      <g transform="translate(10, 152)">
+        <!-- Row 1: Priority !1 Rose + @12-20 + #UCAS -->
+        <g transform="translate(0, 0)">
+          <rect x="4" y="13" width="3.5" height="22" rx="1.75" fill="#F43F5E"/>
+          <rect x="16" y="14.5" width="19" height="19" rx="5.2" fill="none" stroke="#8E8E98" stroke-opacity="0.7" stroke-width="1.7"/>
+          <text x="46" y="29" class="sans" fill="#F4F4F5" font-size="14.2">提交成绩表</text>
+          <rect x="128" y="13.5" width="60" height="21" rx="5.5" fill="#F59E0B" fill-opacity="0.11" stroke="#F59E0B" stroke-opacity="0.48" stroke-width="1"/>
+          <text x="158" y="28" text-anchor="middle" class="sans" fill="#F59E0B" font-size="11.2" font-weight="600">@12-20</text>
+          <rect x="194" y="13.5" width="54" height="21" rx="5.5" fill="#6366F1" fill-opacity="0.18"/>
+          <text x="221" y="28" text-anchor="middle" class="sans" fill="#A5B4FC" font-size="11.2" font-weight="600">#UCAS</text>
+        </g>
+
+        <!-- Row 2 (Selected / Hovered): Priority !2 Amber + @今天 + #UI + × -->
+        <g transform="translate(0, 49)">
+          <rect x="0" y="2" width="370" height="44" rx="8.5" fill="#1C1C21" stroke="#10B981" stroke-opacity="0.45" stroke-width="1"/>
+          <rect x="4" y="13" width="3.5" height="22" rx="1.75" fill="#F59E0B"/>
+          <rect x="16" y="14.5" width="19" height="19" rx="5.2" fill="none" stroke="#10B981" stroke-width="1.7"/>
+          <text x="46" y="29" class="sans" fill="#F4F4F5" font-size="14.2">优化 GDI+ 渐变胶囊</text>
+          <rect x="190" y="13.5" width="50" height="21" rx="5.5" fill="#F59E0B" fill-opacity="0.11" stroke="#F59E0B" stroke-opacity="0.48" stroke-width="1"/>
+          <text x="215" y="28" text-anchor="middle" class="sans" fill="#F59E0B" font-size="11.2" font-weight="600">@今天</text>
+          <rect x="246" y="13.5" width="38" height="21" rx="5.5" fill="#6366F1" fill-opacity="0.18"/>
+          <text x="265" y="28" text-anchor="middle" class="sans" fill="#A5B4FC" font-size="11.2" font-weight="600">#UI</text>
+          <rect x="336" y="12" width="24" height="24" rx="6" fill="#F43F5E" fill-opacity="0.14"/>
+          <line x1="344" y1="20" x2="352" y2="28" stroke="#F43F5E" stroke-width="1.7" stroke-linecap="round"/>
+          <line x1="352" y1="20" x2="344" y2="28" stroke="#F43F5E" stroke-width="1.7" stroke-linecap="round"/>
+        </g>
+
+        <!-- Row 3: Normal + #docs -->
+        <g transform="translate(0, 98)">
+          <rect x="16" y="14.5" width="19" height="19" rx="5.2" fill="none" stroke="#8E8E98" stroke-opacity="0.7" stroke-width="1.7"/>
+          <text x="46" y="29" class="sans" fill="#F4F4F5" font-size="14.2">发布 v0.2 独立安装包</text>
+          <rect x="194" y="13.5" width="50" height="21" rx="5.5" fill="#6366F1" fill-opacity="0.18"/>
+          <text x="219" y="28" text-anchor="middle" class="sans" fill="#A5B4FC" font-size="11.2" font-weight="600">#docs</text>
+        </g>
+
+        <!-- Row 4: Completed with Emerald Vector Checkbox + Strikethrough -->
+        <g transform="translate(0, 147)">
+          <rect x="16" y="14.5" width="19" height="19" rx="5.2" fill="#10B981"/>
+          <path d="M21 24.2 L24.2 27.4 L30.4 20.8" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="46" y="29" class="sans" fill="#F4F4F5" fill-opacity="0.44" font-size="14.2">验证 30 轮零句柄泄漏</text>
+          <line x1="46" y1="24.5" x2="196" y2="24.5" stroke="#8E8E98" stroke-opacity="0.65" stroke-width="1.3"/>
+          <rect x="208" y="13.5" width="46" height="21" rx="5.5" fill="#6366F1" fill-opacity="0.11"/>
+          <text x="231" y="28" text-anchor="middle" class="sans" fill="#A5B4FC" fill-opacity="0.52" font-size="11.2" font-weight="600">#性能</text>
+        </g>
+
+        <!-- Slim Scrollbar Hint -->
+        <rect x="373" y="6" width="3.5" height="96" rx="1.75" fill="#FFFFFF" fill-opacity="0.16"/>
+      </g>
+
+      <!-- Zone 4: Footer Status Bar with Undo Flash Pill -->
+      <g transform="translate(0, 460)">
+        <line x1="15" y1="0" x2="375" y2="0" stroke="#2A2A32" stroke-width="1"/>
+        <circle cx="22" cy="19" r="3.4" fill="#10B981"/>
+        <text x="32" y="23.5" class="sans" fill="#8E8E98" font-size="12.5">0.9 MB RAM</text>
+        <rect x="234" y="8" width="54" height="22" rx="6" fill="#10B981" fill-opacity="0.16"/>
+        <text x="261" y="23" text-anchor="middle" class="sans" fill="#34D399" font-size="12">撤销</text>
+        <text x="375" y="23.5" text-anchor="end" class="sans" fill="#A1A1AA" font-size="12.5">清理已完成</text>
+      </g>
+    </g>
+  </g>
+</svg>
