@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-int _fltused = 0;
+int _fltused = 0x9875;
 
 /* ==================== Minimal Zero-SDK Win32 ABI ==================== */
 #define WAPI __stdcall
@@ -159,13 +159,18 @@ enum {
 };
 
 /* ==================== Zero-CRT Memory, Math & String Toolkit ==================== */
+#if defined(__GNUC__) || defined(__clang__)
+#define JOT_USED __attribute__((used))
+#else
+#define JOT_USED
+#endif
 void *memset(void *dst, int c, size_t n);
 void *memcpy(void *dst, const void *src, size_t n);
 void *memmove(void *dst, const void *src, size_t n);
 #if defined(_MSC_VER) && !defined(__clang__)
 #pragma function(memset, memcpy)
 #endif
-void *memset(void *dst, int c, size_t n) {
+JOT_USED void *memset(void *dst, int c, size_t n) {
     uint8_t *p = (uint8_t *)dst;
     uint64_t v = (uint8_t)c;
     v |= v << 8; v |= v << 16; v |= v << 32;
@@ -179,7 +184,7 @@ void *memset(void *dst, int c, size_t n) {
 #endif
     return dst;
 }
-void *memcpy(void *dst, const void *src, size_t n) {
+JOT_USED void *memcpy(void *dst, const void *src, size_t n) {
     uint8_t *d = (uint8_t *)dst;
     const uint8_t *s = (const uint8_t *)src;
 #if defined(__clang__) || defined(__GNUC__)
@@ -190,7 +195,7 @@ void *memcpy(void *dst, const void *src, size_t n) {
 #endif
     return dst;
 }
-void *memmove(void *dst, const void *src, size_t n) {
+JOT_USED void *memmove(void *dst, const void *src, size_t n) {
     volatile uint8_t *d = (volatile uint8_t *)dst;
     const uint8_t *s = (const uint8_t *)src;
     if (d < s) { for (size_t i = 0; i < n; i++) d[i] = s[i]; }
@@ -2603,9 +2608,9 @@ static int run_cli(int argc, LPWSTR *argv) {
 #endif
 
 #ifdef JOTPILL_GUI_SUBSYSTEM
-void jotpill_entry_gui(void) { ExitProcess((UINT)run_gui()); }
+void WinMainCRTStartup(void) { ExitProcess((UINT)run_gui()); }
 #else
-void jotpill_entry_cli(void) {
+void mainCRTStartup(void) {
     int argc = 0;
     LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     int rc = run_cli(argc, argv);
