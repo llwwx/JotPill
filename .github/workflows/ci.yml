@@ -41,4 +41,12 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Run pytest
-        run: uv run pytest -v -s
+        shell: pwsh
+        run: |
+          $out = & uv run pytest -v -s 2>&1
+          $rc = $LASTEXITCODE
+          $out | ForEach-Object { Write-Host $_ }
+          if ($rc -ne 0) {
+            $out | Where-Object { $_ -match 'FAILED|ERROR|AssertionError|\[SLOC\]|\[QPC|PrivWS|TotalWS|GDI|Traceback|E\s+' } | Select-Object -First 25 | ForEach-Object { Write-Host "::error::$_" }
+            exit $rc
+          }
