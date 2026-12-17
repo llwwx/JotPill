@@ -34,8 +34,8 @@ jobs:
           name: python-dist
           path: dist/*
 
-  build-windows-exe:
-    name: Build Standalone Windows x64 EXE
+  build-windows-native:
+    name: Build Native C17 Windows x64 Binaries
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -49,45 +49,35 @@ jobs:
       - name: Set up Python 3.12
         run: uv python install 3.12
 
-      - name: Sync project & verify tests
-        run: |
-          uv sync --dev
-          uv run pytest -v
+      - name: Sync dev dependencies
+        run: uv sync --dev
 
-      - name: Regenerate multi-DPI jotpill.ico
-        run: |
-          uv run python -c "from jotpill.icon_gen import generate_icon_file; generate_icon_file('assets/jotpill.ico')"
+      - name: Compile native C17 jotpillw.exe & jotpill.exe
+        run: uv run python build_native.py
 
-      - name: Build JotPill-windows-x64.exe via PyInstaller
+      - name: Verify native tests & benchmarks
+        run: uv run pytest -v -s
+
+      - name: Stage native release binaries
         shell: pwsh
         run: |
-          @'
-          from jotpill._daemon import main
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item src/jotpill/bin/jotpillw.exe dist/JotPill-windows-x64.exe
+          Copy-Item src/jotpill/bin/jotpill.exe dist/jotpill-cli-windows-x64.exe
+          Get-ChildItem dist | Select-Object Name, Length
 
-          if __name__ == "__main__":
-              raise SystemExit(main())
-          '@ | Set-Content -Encoding UTF8 _pyinstaller_entry.py
-
-          uv run --with pyinstaller pyinstaller `
-            --noconsole `
-            --onefile `
-            --optimize 2 `
-            --paths src `
-            --icon assets/jotpill.ico `
-            --name JotPill-windows-x64 `
-            _pyinstaller_entry.py
-
-      - name: Upload Windows EXE artifact
+      - name: Upload Windows native binaries
         uses: actions/upload-artifact@v4
         with:
-          name: windows-exe
+          name: windows-native
           path: |
             dist/JotPill-windows-x64.exe
+            dist/jotpill-cli-windows-x64.exe
             assets/jotpill.ico
 
   publish-release:
     name: Publish GitHub Release & SHA256SUMS
-    needs: [build-packages, build-windows-exe]
+    needs: [build-packages, build-windows-native]
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts

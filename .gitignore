@@ -27,3 +27,8 @@ Thumbs.db
 *.tmp
 .vscode/
 .idea/
+
+# Compiled native binaries (built locally via build_native.py or in CI/Release)
+src/jotpill/bin/
+*.obj
+*.res

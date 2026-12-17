@@ -4,15 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jotpill"
-version = "0.2.0"
-description = "Ultra-low-memory floating todo capsule & quick-peek panel for Windows with zero runtime dependencies."
+version = "0.3.0"
+description = "Ultra-low-memory native C17 floating todo capsule & quick-peek panel for Windows."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [
     { name = "JotPill Contributors" },
 ]
-keywords = ["todo", "windows", "win32", "gdiplus", "floating", "productivity", "markdown", "low-memory"]
+keywords = ["todo", "windows", "win32", "c17", "sdf", "floating", "productivity", "markdown", "low-memory"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Win32 (MS Windows)",
