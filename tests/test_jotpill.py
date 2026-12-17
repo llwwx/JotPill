@@ -261,12 +261,14 @@ def test_windows_50cycle_zero_handle_leak_and_ram_gate(tmp_path) -> None:
     proc = subprocess.Popen([GUI_EXE], env=env)
     try:
         hwnd = 0
-        for _ in range(80):
+        for _ in range(400 if IS_CI else 80):
+            if proc.poll() is not None:
+                break
             hwnd = int(findw("JotPillPillWnd", None) or 0)
             if hwnd:
                 break
             time.sleep(0.025)
-        assert hwnd != 0
+        assert hwnd != 0, f"Pill HWND not found (proc.poll={proc.poll()})"
         pid = wintypes.DWORD(0)
         gtpid(hwnd, ctypes.byref(pid))
         wp = int(pid.value)
@@ -296,7 +298,7 @@ def test_windows_50cycle_zero_handle_leak_and_ram_gate(tmp_path) -> None:
             sendm(hwnd, 0x8003, 0, 0)
             sendm(hwnd, 0x8007, 0, 0)
             sendm(hwnd, 0x8009, 0, 0)
-        time.sleep(0.65 if IS_CI else 0.40)
+        time.sleep(0.85 if IS_CI else 0.40)
 
         c_ws, c_pws, c_priv, c_g, c_u = _stats(wp)
         r_mem = _run_cli(["mem"], env)
