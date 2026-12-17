@@ -173,7 +173,10 @@ def build_all(out_dir: str = OUT_DIR, compiler: str = "auto") -> tuple[str, str]
                 "-ffunction-sections",
                 "-fdata-sections",
                 "-Wl,--gc-sections",
-                "-Wl,--stack,131072,16384",
+                "-Xlinker",
+                "--stack",
+                "-Xlinker",
+                "131072,16384",
             ]
             glibs = ["-lkernel32", "-luser32", "-lgdi32", "-lshell32"]
             try:
