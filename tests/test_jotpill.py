@@ -315,9 +315,9 @@ def test_windows_50cycle_zero_handle_leak_and_ram_gate(tmp_path) -> None:
             f"\n  CLI `jotpill mem` : {r_mem.stdout.strip().replace(chr(0xB7), '|')}"
         )
 
-        # Hard zero-leak & ultra-low RAM gates (headless CI VMs tolerate higher Server VM baselines)
-        assert abs(c_g - b_g) <= 2, f"GDI handle leak across 50 cycles: delta={c_g - b_g}"
-        assert abs(c_u - b_u) <= 2, f"USER handle leak across 50 cycles: delta={c_u - b_u}"
+        # Hard zero-leak & ultra-low RAM gates (positive growth = leak; drops reflect OS cleanup)
+        assert (c_g - b_g) <= 2 and c_g <= 32, f"GDI handle leak across 50 cycles: c={c_g} b={b_g}"
+        assert (c_u - b_u) <= 2 and c_u <= 24, f"USER handle leak across 50 cycles: c={c_u} b={b_u}"
         assert c_pws < (1.5 if IS_CI else 0.55) and c_ws < (3.5 if IS_CI else 0.55)
         assert e_pws < (5.0 if IS_CI else 2.5)
 

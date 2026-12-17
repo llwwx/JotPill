@@ -74,16 +74,14 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item src/jotpill/bin/jotpillw.exe dist/JotPill-windows-x64.exe
           Copy-Item src/jotpill/bin/jotpill.exe dist/jotpill-cli-windows-x64.exe
+          Copy-Item assets/jotpill.ico dist/jotpill.ico
           Get-ChildItem dist | Select-Object Name, Length
 
       - name: Upload Windows native binaries
         uses: actions/upload-artifact@v7
         with:
           name: windows-native
-          path: |
-            dist/JotPill-windows-x64.exe
-            dist/jotpill-cli-windows-x64.exe
-            assets/jotpill.ico
+          path: dist/*
 
   publish-release:
     name: Publish GitHub Release & SHA256SUMS
