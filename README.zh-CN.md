@@ -2,30 +2,88 @@
 
 # JotPill `v0.3`
 
-**原生 C17 解析 2D SDF 极速渲染、超低内存占用 Windows 悬浮待办胶囊与速览面板**  
-*144 KB 原生 `.exe` · 折叠态仅 48–104 KB 私有工作集 · 29 µs SDF 渲染 · 0.0% 闲置 CPU · 纯净 `todo.md`*
+**轻巧的 Windows 原生桌面待办胶囊，随手记录，随用随开。**
+
+待办保存在本地 Markdown 文件。Linux/macOS 使用命令行版本。
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
+[![CI](https://github.com/llwwx/JotPill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/JotPill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg?style=flat-square)](LICENSE)
 [![Version: 0.3.0](https://img.shields.io/badge/Release-v0.3.0-10B981.svg?style=flat-square)](pyproject.toml)
 [![Engine: C17 + SDF](https://img.shields.io/badge/引擎-Native%20C17%20%2B%202D%20SDF-3B82F6.svg?style=flat-square)](csrc/jotpill.c)
 [![Dependencies: 0](https://img.shields.io/badge/运行时依赖-Zero%20%2F%20零%20CRT-6366F1.svg?style=flat-square)](pyproject.toml)
 [![Platform: Windows 10/11 + CLI](https://img.shields.io/badge/平台-Windows%2010%2F11%20%2B%20跨平台%20CLI-18181B.svg?style=flat-square)](#安装与启动)
 
-<br/>
+[下载 Windows 版](https://github.com/llwwx/JotPill/releases) · [安装与启动](#安装与启动) · [键鼠速查](#鼠标与快捷键速查) · [CLI 命令](#cli-常用命令)
 
-<img src="assets/hero-showcase.svg" alt="JotPill v0.3 原生 C17 悬浮胶囊、贴边自动半隐、64px 分带 ClearType 面板、@时间 与 #标签、QPC 基准与内存对比" width="100%"/>
+<img src="assets/hero-showcase.svg" alt="JotPill v0.3 原生 C17 悬浮胶囊、贴边自动半隐、64px 分带 ClearType 面板、@时间 与 #标签、QPC 基准与内存对比" width="900"/>
+
+*界面与交互效果示意图；下方提供实测基准。*
 
 </div>
 
 ---
 
+## 安装与启动
+
+### 方式一：独立原生 Windows `.exe`（仅 144 KB，免安装 Python）
+
+前往 [GitHub Releases](https://github.com/llwwx/JotPill/releases) 直接下载 `JotPill-windows-x64.exe`（桌面胶囊）与 `jotpill-cli-windows-x64.exe`（命令行工具），均由 `.github/workflows/release.yml` 从 `csrc/jotpill.c` 直接原生编译并附带 `SHA256SUMS.txt`。
+
+### 方式二：本地源码编译并通过 `uv` 安装
+
+在 Windows 上，需要 **Python 3.10+**（零第三方运行时依赖）以及任一 Windows C17 编译器（MSVC `cl.exe`、Clang+LLD 或 MinGW `gcc`）：
+
+```powershell
+git clone https://github.com/llwwx/JotPill.git
+cd JotPill
+uv run python build_native.py   # 原生编译 144 KB jotpillw.exe 与 172 KB jotpill.exe
+uv tool install --editable .
+jotpill shortcut                # 部署至 %APPDATA%\jotpill\bin 并创建桌面与开始菜单快捷方式
+```
+
+下载后可双击 GUI 版打开胶囊。使用 PowerShell 比对下载文件与同一 Release 的 `SHA256SUMS.txt`：
+
+```powershell
+Get-FileHash .\JotPill-windows-x64.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+### 启动方式
+
+- 双击桌面/开始菜单 **`JotPill`** 图标：直接运行原生 `%APPDATA%\jotpill\bin\jotpillw.exe`，零黑框、零 Python 启动开销；若已在运行，再次点击或执行 `jotpill` 立即通过 `WM_APP + 2` 切换展开/折叠。
+- 免管理员开机自启：`jotpill autostart on`（或在右键菜单勾选 `开机自动启动`）。
+- Linux / macOS：内置零依赖 Python 标准库跨平台 Markdown CLI。
+
+### Linux/macOS：60 秒体验 CLI（无需 Windows 编译器）
+
+```bash
+git clone https://github.com/llwwx/JotPill.git
+cd JotPill
+python -m pip install .
+export JOTPILL_HOME="$(mktemp -d)"
+jotpill add "Review manuscript #work !1"
+jotpill ls
+jotpill done 1
+jotpill ls --done
+```
+
+实际汇总（已在 Linux 复核）：
+
+```text
+0 pending · 1 done · 1 total
+```
+
+`JOTPILL_HOME` 指向临时演示目录，不改动现有待办数据。POSIX 默认使用 `$XDG_CONFIG_HOME/jotpill` 或 `~/.config/jotpill`；Windows GUI、快捷方式、开机自启、Win32 性能统计仅在 Windows 支持。
+
+---
+
 ## 为什么选择 JotPill v0.3？
 
-桌面待办工具往往面临两难：Electron / Qt 软件动辄常驻 **65–200 MB 内存** 来显示寥寥几条待办；而传统轻量窗口往往锯齿明显、中文输入法闪烁或失焦误折叠。
+JotPill 通过原生 Win32 实现随时可见、按需展开的桌面待办体验，不依赖浏览器运行时，避免为简单清单启动大型桌面框架。
 
-**JotPill v0.3** 将完整的桌面胶囊、展开面板与 CLI 极致蒸馏为单个 **零 CRT（`/NODEFAULTLIB`）原生 C17 Win32 可执行文件（`144 KB`）**，搭载自研 **解析 2D SDF 矢量光栅化引擎** 与 **`64 px` 分带 `gdi32` ClearType 渲染管线** —— **完全移除 `gdiplus.dll`**，代码量较 v0.2 精简 **54.3%**，且 **100% 保留全部视觉与交互特性**：
+**JotPill v0.3** 将完整的桌面胶囊、展开面板与 CLI 极致蒸馏为单个 **零 CRT（`/NODEFAULTLIB`）原生 C17 Win32 可执行文件（`144 KB`）**，搭载自研 **解析 2D SDF 矢量光栅化引擎** 与 **`64 px` 分带 `gdi32` ClearType 渲染管线** —— **完全移除 `gdiplus.dll`**，v0.3.0 的历史基准显示代码量较 v0.2 精简 **54.3%**，并保留下列核心交互功能：
 
 - **零 `gdiplus.dll` 解析 2D SDF 渲染引擎（`csrc/jotpill.c`）：** 纯寄存器浮点数学光栅化亚像素抗锯齿胶囊、垂直微渐变玻璃表面、`1 px` 顶部高光描边、平滑三次衰减柔光阴影、精确圆头进度弧（`sdArc`）与 `160 ms` 渐进勾选矢量动效 —— 整帧胶囊 SDF 仅 **`29.8 µs`**，展开卡片 SDF 仅 **`68.4 µs`**。
 - **`64 px` 分带 ClearType 渲染 + 折叠真销毁（`DestroyWindow`）：** 彻底消除常驻数 MB 的整窗离屏缓冲（闲置位图内存 `0 KB`）；折叠回胶囊时立即 `DestroyWindow(hwnd_card)` 释放 DWM 表面、字体与输入法上下文，并在 `250 ms` 一次性稳态定时器（触发即 `KillTimer`）中执行 `HeapCompact` 与 `K32EmptyWorkingSet`。
@@ -36,7 +94,9 @@
 
 ---
 
-## 真实基准对比：v0.2（Python + GDI+）vs. v0.3（原生 C17 SDF）
+## 历史实测基准对比：v0.2（Python + GDI+）vs. v0.3（原生 C17 SDF）
+
+下方为项目此前在 Windows 11 Build 26200 上记录的 v0.3.0 结果；实际内存和时延随主机、编译器与系统环境变化，本次 README 更新没有重新测量 Windows GUI。
 
 由 `tests/test_jotpill.py` 通过 `NtQueryInformationProcess(VM_COUNTERS_EX2)`、`GetGuiResources` 与 `QueryPerformanceCounter` 在 **Windows 11 Build 26200 (x64)** 实测：
 
@@ -63,32 +123,6 @@
 jotpill mem
 jotpill bench
 ```
-
----
-
-## 安装与启动
-
-### 方式一：独立原生 Windows `.exe`（仅 144 KB，免安装 Python）
-
-前往 [GitHub Releases](https://github.com/llwwx/JotPill/releases) 直接下载 `JotPill-windows-x64.exe`（桌面胶囊）与 `jotpill-cli-windows-x64.exe`（命令行工具），均由 `.github/workflows/release.yml` 从 `csrc/jotpill.c` 直接原生编译并附带 `SHA256SUMS.txt`。
-
-### 方式二：本地源码编译并通过 `uv` 安装
-
-需要 **Python 3.10+**（零第三方运行时依赖）以及任一 Windows C17 编译器（MSVC `cl.exe`、Clang+LLD 或 MinGW `gcc`）：
-
-```powershell
-git clone https://github.com/your-org/jotpill.git
-cd jotpill
-uv run python build_native.py   # 原生编译 144 KB jotpillw.exe 与 172 KB jotpill.exe
-uv tool install --editable .
-jotpill shortcut                # 部署至 %APPDATA%\jotpill\bin 并创建桌面与开始菜单快捷方式
-```
-
-### 启动方式
-
-- 双击桌面/开始菜单 **`JotPill`** 图标：直接运行原生 `%APPDATA%\jotpill\bin\jotpillw.exe`，零黑框、零 Python 启动开销；若已在运行，再次点击或执行 `jotpill` 立即通过 `WM_APP + 2` 切换展开/折叠。
-- 免管理员开机自启：`jotpill autostart on`（或在右键菜单勾选 `开机自动启动`）。
-- Linux / macOS：内置零依赖 Python 标准库跨平台 Markdown CLI。
 
 ---
 
@@ -166,17 +200,26 @@ jotpill path
 
 ---
 
+## 常见问题
+
+- **Windows 没有生成原生程序：**请检查是否安装支持的 C17 工具链，并运行 `uv run python build_native.py`；也可直接使用官方 Release 二进制。
+- **Linux/macOS 无法打开悬浮面板：**这是预期行为，仅提供 Markdown CLI。
+- **找不到待办文件：**运行 `jotpill path`；可通过 `JOTPILL_HOME` 隔离多个工作区，保留原始文件备份。
+- **报告主题或任务问题：**请提供系统版本、CLI 命令、最小复现与预期行为。
+
 ## 开发与测试
 
 ```powershell
 uv sync --dev
-uv run python build_native.py
+uv run python build_native.py  # 仅 Windows
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest -v -s
 ```
 
 ---
+
+Windows 原生验证由 [GitHub Actions](https://github.com/llwwx/JotPill/actions/workflows/ci.yml) 执行；[v0.3.0 Release 构建](https://github.com/llwwx/JotPill/actions/runs/50010893068) 已验证原生打包和 SHA-256 清单生成。
 
 ## 开源协议
 

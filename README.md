@@ -1,33 +1,89 @@
-[![CI](https://github.com/llwwx/JotPill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/JotPill/actions/workflows/ci.yml)
-
 <div align="center">
 
 # JotPill `v0.3`
 
-**Native C17 Analytical-SDF Floating Todo Capsule & Quick-Peek Panel for Windows**  
-*144 KB native `.exe` · 48–104 KB collapsed Private WS · 29 µs SDF paint · 0.0% idle CPU · Plain `todo.md`*
+**Instant task capture in a tiny native Windows desktop capsule.**
+
+Keep tasks in local Markdown. Expand when needed; collapse when done. Linux/macOS users get a command-line version.
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
+[![CI](https://github.com/llwwx/JotPill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/JotPill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg?style=flat-square)](LICENSE)
 [![Version: 0.3.0](https://img.shields.io/badge/Release-v0.3.0-10B981.svg?style=flat-square)](pyproject.toml)
 [![Engine: C17 + SDF](https://img.shields.io/badge/Engine-Native%20C17%20%2B%202D%20SDF-3B82F6.svg?style=flat-square)](csrc/jotpill.c)
 [![Dependencies: 0](https://img.shields.io/badge/Dependencies-Zero%20%2F%20No%20CRT-6366F1.svg?style=flat-square)](pyproject.toml)
 [![Platform: Windows 10/11 + CLI](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%2B%20POSIX%20CLI-18181B.svg?style=flat-square)](#installation)
 
-<br/>
+[Download for Windows](https://github.com/llwwx/JotPill/releases) · [Installation](#installation) · [Shortcuts](#mouse--keyboard-cheatsheet) · [CLI commands](#cli-commands)
 
-<img src="assets/hero-showcase.svg" alt="JotPill v0.3 Native C17 Floating Capsule, Edge Auto-Tuck, 64px Banded ClearType Card, @due &amp; #tag Chips, QPC Bench &amp; RAM Chart" width="100%"/>
+<img src="assets/hero-showcase.svg" alt="JotPill v0.3 Native C17 Floating Capsule, Edge Auto-Tuck, 64px Banded ClearType Card, @due &amp; #tag Chips, QPC Bench &amp; RAM Chart" width="900"/>
+
+*Illustrated interface and interaction overview; measured benchmarks are listed below.*
 
 </div>
 
 ---
 
+## Installation
+
+### Option 1: Standalone Native Windows `.exe` (144 KB, No Python Required)
+
+Download `JotPill-windows-x64.exe` (GUI capsule) and `jotpill-cli-windows-x64.exe` (CLI) from [GitHub Releases](https://github.com/llwwx/JotPill/releases) (compiled directly from `csrc/jotpill.c` via `.github/workflows/release.yml` with `SHA256SUMS.txt`).
+
+### Option 2: Build & Install Locally via `uv` (Windows)
+
+On Windows, requires **Python 3.10+** (zero runtime dependencies) and any Windows C17 compiler (MSVC `cl.exe`, Clang+LLD, or MinGW `gcc`) to build the native binaries:
+
+```powershell
+git clone https://github.com/llwwx/JotPill.git
+cd JotPill
+uv run python build_native.py   # Compiles 144 KB jotpillw.exe & 172 KB jotpill.exe
+uv tool install --editable .
+jotpill shortcut                # Deploys native bins to %APPDATA%\jotpill\bin & creates Desktop/Start Menu .lnk
+```
+
+After downloading, launch the GUI executable. Verify the binary hash against `SHA256SUMS.txt` from the same release:
+
+```powershell
+Get-FileHash .\JotPill-windows-x64.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+### Launching
+
+- **Desktop / Start Menu `JotPill` Icon:** Launches `%APPDATA%\jotpill\bin\jotpillw.exe` directly with zero console window and zero Python wrapper overhead. Running again toggles the panel via `WM_APP + 2`.
+- **Autostart at Windows Logon (Zero Admin):** `jotpill autostart on` (or toggle `开机自动启动` in the Tray menu).
+- **Linux / macOS:** Zero-dependency Python stdlib CLI fallback (`jotpill add`, `ls`, `done`, `undo`, `rm`, `clear`, `theme`, `path`).
+
+### Linux/macOS: a 60-second CLI demo (no Windows compiler needed)
+
+```bash
+git clone https://github.com/llwwx/JotPill.git
+cd JotPill
+python -m pip install .
+export JOTPILL_HOME="$(mktemp -d)"
+jotpill add "Review manuscript #work !1"
+jotpill ls
+jotpill done 1
+jotpill ls --done
+```
+
+Actual summary (verified on Linux):
+
+```text
+0 pending · 1 done · 1 total
+```
+
+The temporary `JOTPILL_HOME` isolates demo tasks from your regular data. POSIX storage defaults to `$XDG_CONFIG_HOME/jotpill` or `~/.config/jotpill`. The desktop GUI, shortcuts, autostart and Win32 performance tooling are Windows-only.
+
+---
+
 ## Why JotPill v0.3?
 
-Most desktop todo widgets force a painful trade-off: an Electron / Qt app holding **65–200 MB of RAM** for five tasks, or a dated utility with jagged corners and broken Chinese IME input.
+JotPill builds a small on-demand desktop interface using native Win32 rather than a browser runtime or a large GUI framework.
 
-**JotPill v0.3** distills the entire desktop engine and CLI into a single **zero-CRT (`/NODEFAULTLIB`) native C17 Win32 executable (`144 KB`)** powered by an **analytical 2D SDF vector rasterizer** and **`64 px` banded `gdi32` ClearType rendering** — with **zero `gdiplus.dll`**, **zero runtime dependencies**, **54% less code than v0.2**, and **100% feature parity**:
+**JotPill v0.3** distills the entire desktop engine and CLI into a single **zero-CRT (`/NODEFAULTLIB`) native C17 Win32 executable (`144 KB`)** powered by an **analytical 2D SDF vector rasterizer** and **`64 px` banded `gdi32` ClearType rendering** — with **zero `gdiplus.dll`**, **zero runtime dependencies**, **54% less code than v0.2**, and the following core interaction features:
 
 - **Zero-`gdiplus.dll` Analytical 2D SDF Engine (`csrc/jotpill.c`):** Sub-pixel anti-aliased rounded capsules, vertical micro-gradient glass surfaces, directional `1 px` specular rims, smooth cubic drop shadows, exact rounded-cap circular progress rings (`sdArc`), and progressive `160 ms` vector checkmarks — rasterized in **~29 µs** for the pill and **~68 µs** for the expanded card.
 - **`64 px` Banded ClearType Rendering & True `DestroyWindow` Collapse:** Eliminates retained multi-MB backbuffers (`0 KB` retained bitmap RAM). Collapsing immediately calls `DestroyWindow(hwnd_card)` (freeing DWM surfaces, fonts, and CTF/IME contexts), followed by a one-shot `250 ms` settle timer (`KillTimer` immediately) running `HeapCompact` + `K32EmptyWorkingSet`.
@@ -45,7 +101,9 @@ Most desktop todo widgets force a painful trade-off: an Electron / Qt app holdin
 
 ---
 
-## Real Measured Benchmarks: v0.2 (Python + GDI+) vs. v0.3 (Native C17 SDF)
+## Historical Measured Benchmarks: v0.2 (Python + GDI+) vs. v0.3 (Native C17 SDF)
+
+These are previously recorded v0.3.0 results on Windows 11 Build 26200, not new measurements from this README update. Memory and latency depend on host environment and compiler.
 
 Measured live via `tests/test_jotpill.py`, `NtQueryInformationProcess(VM_COUNTERS_EX2)`, `GetGuiResources`, and `QueryPerformanceCounter` on **Windows 11 Build 26200 (x64)**:
 
@@ -72,32 +130,6 @@ Verify live memory and QPC frame speeds on your own machine anytime:
 jotpill mem
 jotpill bench
 ```
-
----
-
-## Installation
-
-### Option 1: Standalone Native Windows `.exe` (144 KB, No Python Required)
-
-Download `JotPill-windows-x64.exe` (GUI capsule) and `jotpill-cli-windows-x64.exe` (CLI) from [GitHub Releases](https://github.com/llwwx/JotPill/releases) (compiled directly from `csrc/jotpill.c` via `.github/workflows/release.yml` with `SHA256SUMS.txt`).
-
-### Option 2: Build & Install Locally via `uv` (Windows & POSIX)
-
-Requires **Python 3.10+** (zero runtime dependencies) and any Windows C17 compiler (MSVC `cl.exe`, Clang+LLD, or MinGW `gcc`) to build the native binaries:
-
-```powershell
-git clone https://github.com/your-org/jotpill.git
-cd jotpill
-uv run python build_native.py   # Compiles 144 KB jotpillw.exe & 172 KB jotpill.exe
-uv tool install --editable .
-jotpill shortcut                # Deploys native bins to %APPDATA%\jotpill\bin & creates Desktop/Start Menu .lnk
-```
-
-### Launching
-
-- **Desktop / Start Menu `JotPill` Icon:** Launches `%APPDATA%\jotpill\bin\jotpillw.exe` directly with zero console window and zero Python wrapper overhead. Running again toggles the panel via `WM_APP + 2`.
-- **Autostart at Windows Logon (Zero Admin):** `jotpill autostart on` (or toggle `开机自动启动` in the Tray menu).
-- **Linux / macOS:** Zero-dependency Python stdlib CLI fallback (`jotpill add`, `ls`, `done`, `undo`, `rm`, `clear`, `theme`, `path`).
 
 ---
 
@@ -188,17 +220,26 @@ edge_tuck=0
 
 ---
 
+## Troubleshooting
+
+- **Native binaries missing on Windows:** run `uv run python build_native.py` with a supported C17 toolchain, or use the standalone release.
+- **No floating window on Linux/macOS:** expected; only the Markdown CLI is available there.
+- **Where are the tasks?** Run `jotpill path`. Use `JOTPILL_HOME` to isolate profiles and back up your Markdown data.
+- **Report a bug:** include OS/build, minimal command or UI sequence, actual result and expected behavior.
+
 ## Development
 
 ```powershell
 uv sync --dev
-uv run python build_native.py
+uv run python build_native.py  # Windows only
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest -v -s
 ```
 
 ---
+
+Native Windows validation is exercised in [GitHub Actions](https://github.com/llwwx/JotPill/actions/workflows/ci.yml); the [v0.3.0 release build](https://github.com/llwwx/JotPill/actions/runs/50010893068) verifies native packaging and SHA-256 generation.
 
 ## License
 
