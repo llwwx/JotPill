@@ -70,7 +70,7 @@ jotpill bench
 
 ### 方式一：独立原生 Windows `.exe`（仅 144 KB，免安装 Python）
 
-前往 [GitHub Releases](../../releases) 直接下载 `JotPill-windows-x64.exe`（桌面胶囊）与 `jotpill-cli-windows-x64.exe`（命令行工具），均由 `.github/workflows/release.yml` 从 `csrc/jotpill.c` 直接原生编译并附带 `SHA256SUMS.txt`。
+前往 [GitHub Releases](https://github.com/llwwx/JotPill/releases) 直接下载 `JotPill-windows-x64.exe`（桌面胶囊）与 `jotpill-cli-windows-x64.exe`（命令行工具），均由 `.github/workflows/release.yml` 从 `csrc/jotpill.c` 直接原生编译并附带 `SHA256SUMS.txt`。
 
 ### 方式二：本地源码编译并通过 `uv` 安装
 

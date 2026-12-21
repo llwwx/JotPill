@@ -1,3 +1,5 @@
+[![CI](https://github.com/llwwx/JotPill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/JotPill/actions/workflows/ci.yml)
+
 <div align="center">
 
 # JotPill `v0.3`
@@ -77,7 +79,7 @@ jotpill bench
 
 ### Option 1: Standalone Native Windows `.exe` (144 KB, No Python Required)
 
-Download `JotPill-windows-x64.exe` (GUI capsule) and `jotpill-cli-windows-x64.exe` (CLI) from [GitHub Releases](../../releases) (compiled directly from `csrc/jotpill.c` via `.github/workflows/release.yml` with `SHA256SUMS.txt`).
+Download `JotPill-windows-x64.exe` (GUI capsule) and `jotpill-cli-windows-x64.exe` (CLI) from [GitHub Releases](https://github.com/llwwx/JotPill/releases) (compiled directly from `csrc/jotpill.c` via `.github/workflows/release.yml` with `SHA256SUMS.txt`).
 
 ### Option 2: Build & Install Locally via `uv` (Windows & POSIX)
 
