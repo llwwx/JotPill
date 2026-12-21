@@ -145,7 +145,9 @@ def _posix_cli(args: list[str]) -> int:
         print(f"Added #{len(items)}: [ ] {raw}")
         return 0
     if cmd in ("ls", "list"):
-        if "--tag" in args and (args[-1] == "--tag" or args[args.index("--tag") + 1].startswith("--")):
+        if "--tag" in args and (
+            args[-1] == "--tag" or args[args.index("--tag") + 1].startswith("--")
+        ):
             print("Error: --tag requires a tag name.", file=sys.stderr)
             return 2
         mode = "active" if "--active" in args else ("done" if "--done" in args else "all")

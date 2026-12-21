@@ -138,14 +138,21 @@ def test_posix_cli_fallback(tmp_path, monkeypatch, capsys) -> None:
     assert "* frost" in capsys.readouterr().out
 
 
-def test_posix_theme_preserves_settings_and_invalid_args_do_not_mutate(tmp_path, monkeypatch, capsys):
+def test_posix_theme_preserves_settings_and_invalid_args_do_not_mutate(
+    tmp_path, monkeypatch, capsys
+):
     from jotpill.__main__ import _posix_cli
 
     monkeypatch.setenv("JOTPILL_HOME", str(tmp_path))
     cfg = tmp_path / "config.ini"
-    cfg.write_text("opacity=80\n# personal settings\ntheme=obsidian\npinned=true\n", encoding="utf-8")
+    cfg.write_text(
+        "opacity=80\n# personal settings\ntheme=obsidian\npinned=true\n", encoding="utf-8"
+    )
     assert _posix_cli(["theme", "nord"]) == 0
-    assert cfg.read_text(encoding="utf-8") == "opacity=80\n# personal settings\npinned=true\ntheme=nord\n"
+    assert (
+        cfg.read_text(encoding="utf-8")
+        == "opacity=80\n# personal settings\npinned=true\ntheme=nord\n"
+    )
     assert _posix_cli(["add", "first task"]) == 0
     todo = tmp_path / "todo.md"
     before = todo.read_bytes()
