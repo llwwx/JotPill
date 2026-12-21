@@ -138,6 +138,24 @@ def test_posix_cli_fallback(tmp_path, monkeypatch, capsys) -> None:
     assert "* frost" in capsys.readouterr().out
 
 
+def test_posix_theme_preserves_settings_and_invalid_args_do_not_mutate(tmp_path, monkeypatch, capsys):
+    from jotpill.__main__ import _posix_cli
+
+    monkeypatch.setenv("JOTPILL_HOME", str(tmp_path))
+    cfg = tmp_path / "config.ini"
+    cfg.write_text("opacity=80\n# personal settings\ntheme=obsidian\npinned=true\n", encoding="utf-8")
+    assert _posix_cli(["theme", "nord"]) == 0
+    assert cfg.read_text(encoding="utf-8") == "opacity=80\n# personal settings\npinned=true\ntheme=nord\n"
+    assert _posix_cli(["add", "first task"]) == 0
+    todo = tmp_path / "todo.md"
+    before = todo.read_bytes()
+    assert _posix_cli(["add", "single task\n- [ ] injected task"]) == 2
+    assert todo.read_bytes() == before
+    assert _posix_cli(["ls", "--tag"]) == 2
+    assert _posix_cli(["ls", "--tag", "--active"]) == 2
+    assert "requires a tag name" in capsys.readouterr().err
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-only native binary & Win32 tests")
 def test_windows_pe_imports_shortcut_autostart_and_snapshots(tmp_path) -> None:
     assert os.path.isfile(GUI_EXE) and os.path.isfile(CLI_EXE)

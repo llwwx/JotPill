@@ -112,12 +112,13 @@ def _posix_cli(args: list[str]) -> int:
         print(f"data:   {d}\ntodo:   {todo_p}\nconfig: {cfg_p}")
         return 0
     if cmd == "theme":
-        cur = "obsidian"
+        cur, lines = "obsidian", []
         if os.path.isfile(cfg_p):
             with open(cfg_p, encoding="utf-8-sig") as f:
-                for ln in f:
-                    if ln.strip().lower().startswith("theme="):
-                        cur = ln.split("=", 1)[1].strip().lower()
+                lines = f.read().splitlines()
+            for ln in lines:
+                if ln.strip().lower().startswith("theme="):
+                    cur = ln.split("=", 1)[1].strip().lower()
         if len(args) < 2:
             print("\n".join(f"{'*' if t == cur else ' '} {t}" for t in THEMES))
             return 0
@@ -128,21 +129,25 @@ def _posix_cli(args: list[str]) -> int:
         os.makedirs(d, exist_ok=True)
         tmp = f"{cfg_p}.{os.getpid()}.tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            f.write(f"theme={tgt}\n")
+            kept = [ln for ln in lines if not ln.strip().lower().startswith("theme=")]
+            f.write("\n".join([*kept, f"theme={tgt}"]) + "\n")
         os.replace(tmp, cfg_p)
         print(f"Theme set to {tgt}")
         return 0
     hdr, items = _load_md(todo_p)
     if cmd == "add":
         raw = " ".join(args[1:]).strip()
-        if not raw:
-            print("Error: task text cannot be empty.", file=sys.stderr)
+        if not raw or raw.splitlines() != [raw]:
+            print("Error: task text must be non-empty and fit on one line.", file=sys.stderr)
             return 2
         items.append((False, raw))
         _save_md(todo_p, hdr, items)
         print(f"Added #{len(items)}: [ ] {raw}")
         return 0
     if cmd in ("ls", "list"):
+        if "--tag" in args and (args[-1] == "--tag" or args[args.index("--tag") + 1].startswith("--")):
+            print("Error: --tag requires a tag name.", file=sys.stderr)
+            return 2
         mode = "active" if "--active" in args else ("done" if "--done" in args else "all")
         tag = (
             args[args.index("--tag") + 1].lstrip("#").lower()
