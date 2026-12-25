@@ -1,31 +1,46 @@
 <div align="center">
 
-# JotPill `v0.3`
+<img src="assets/banner.svg" width="960" alt="JotPill · One task list for the pill and CLI">
 
-**Instant task capture in a tiny native Windows desktop capsule.**
+**Capture tasks in a Windows desktop capsule or edit the same Markdown list from the terminal.**
 
-Keep tasks in local Markdown. Expand when needed; collapse when done. Linux/macOS users get a command-line version.
+<img src="assets/badges.svg" height="22" alt="JotPill 0.3.0 · Python · C17 + stdlib · Ruff">
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/llwwx/JotPill/actions/workflows/ci.yml) · [License](LICENSE)
 
-[![CI](https://github.com/llwwx/JotPill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/JotPill/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg?style=flat-square)](LICENSE)
-[![Version: 0.3.0](https://img.shields.io/badge/Release-v0.3.0-10B981.svg?style=flat-square)](pyproject.toml)
-[![Engine: C17 + SDF](https://img.shields.io/badge/Engine-Native%20C17%20%2B%202D%20SDF-3B82F6.svg?style=flat-square)](csrc/jotpill.c)
-[![Dependencies: 0](https://img.shields.io/badge/Dependencies-Zero%20%2F%20No%20CRT-6366F1.svg?style=flat-square)](pyproject.toml)
-[![Platform: Windows 10/11 + CLI](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%2B%20POSIX%20CLI-18181B.svg?style=flat-square)](#installation)
-
-[Download for Windows](https://github.com/llwwx/JotPill/releases) · [Installation](#installation) · [Shortcuts](#mouse--keyboard-cheatsheet) · [CLI commands](#cli-commands)
-
-<img src="assets/hero-showcase.svg" alt="JotPill v0.3 Native C17 Floating Capsule, Edge Auto-Tuck, 64px Banded ClearType Card, @due &amp; #tag Chips, QPC Bench &amp; RAM Chart" width="900"/>
-
-*Illustrated interface and interaction overview; measured benchmarks are listed below.*
+[Why JotPill?](#why-jotpill) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
 
 </div>
 
+## Why JotPill?
+
+A quick note gets buried in a text file. A CLI filter hides the rest of a project. Marking a filtered row complete can affect the wrong task if you count from the top. Use the number printed beside the task and keep a single editable `todo.md`.
+
+JotPill builds a small on-demand desktop interface using native Win32 rather than a browser runtime or a large GUI framework.
+
+**JotPill v0.3** distills the entire desktop engine and CLI into a single **zero-CRT (`/NODEFAULTLIB`) native C17 Win32 executable (`144 KB`)** powered by an **analytical 2D SDF vector rasterizer** and **`64 px` banded `gdi32` ClearType rendering** — with **zero `gdiplus.dll`**, **zero runtime dependencies**, **54% less code than v0.2**, and the following core interaction features:
+
+- **Zero-`gdiplus.dll` Analytical 2D SDF Engine (`csrc/jotpill.c`):** Sub-pixel anti-aliased rounded capsules, vertical micro-gradient glass surfaces, directional `1 px` specular rims, smooth cubic drop shadows, exact rounded-cap circular progress rings (`sdArc`), and progressive `160 ms` vector checkmarks — rasterized in **~29 µs** for the pill and **~68 µs** for the expanded card.
+- **`64 px` Banded ClearType Rendering & True `DestroyWindow` Collapse:** Eliminates retained multi-MB backbuffers (`0 KB` retained bitmap RAM). Collapsing immediately calls `DestroyWindow(hwnd_card)` (freeing DWM surfaces, fonts, and CTF/IME contexts), followed by a one-shot `250 ms` settle timer (`KillTimer` immediately) running `HeapCompact` + `K32EmptyWorkingSet`.
+- **Minimal Static PE Imports:** `jotpillw.exe` statically imports **only** `kernel32.dll`, `user32.dll`, `gdi32.dll`, and `shell32.dll`. `dwmapi.dll` is loaded lazily on first expand; `advapi32.dll` (autostart) and `ole32.dll` (COM `IShellLinkW` shortcuts) are loaded via `LoadLibraryW` + `FreeLibrary` only when invoked.
+- **Dynamic-Island Floating Capsule (`PillWindow`):** **Compact** & **Focus-Peek** modes, **`Ctrl+Wheel` opacity OSD (`55%–100%`)**, **`Shift+Wheel` focus task cycling**, `16 px` magnetic edge snapping, and optional **Edge Auto-Tuck** (`12 px` glowing accent handle with `110 ms` slide-out).
+- **IME-Safe Native Input & Power Ergonomics (`CardWindow`):** Windows 11 DWM rounded corners & border tint (Win10 1px border fallback), `120 ms` ease-out morph, native Win32 `"EDIT"` vertically centered via `GetTextMetricsW` across `100%–200%` DPI, `WM_IME_STARTCOMPOSITION` / `ENDCOMPOSITION` protection for Chinese IMEs, **double-click in-place editing**, **inline `#tag`, `@due`, `!1`/`!2` chips**, **full keyboard navigation**, and a **5-step `Ctrl+Z` Undo stack**.
+- **Four Built-in Themes & Instant Native Shortcuts:** Hot-switch **Obsidian**, **Frost**, **Nord**, and **Rosé Pine** live. `jotpill shortcut` deploys native `jotpillw.exe` & `jotpill.exe` to `%APPDATA%\jotpill\bin\` and creates Desktop & Start Menu `JotPill.lnk` shortcuts launching pure native C17 with zero console flash.
+
+### Design Inspirations
+
+- **`yasb` / `boring.notch`** — Dynamic-Island floating capsule, circular progress arc, and focus-task peek.
+- **`microsoft/PowerToys` (PowerToys Run)** — Windows 11 DWM native elevation and keyboard-first capture.
+- **`Linear` / `Raycast` / `Things 3` / `shadcn/ui`** — Monochrome hierarchy, 1px specular borders, tactile check animations, and calm focus.
+- **`sleek` / `todo.txt`** — Human-readable inline `#tags`, `@due`, and `!1` / `!2` priorities over plain `todo.md`.
+
 ---
 
-## Installation
+<p align="center">
+  <img src="assets/concept.svg" width="960" alt="The displayed number identifies the same task across views">
+</p>
+
+## Quick start
 
 ### Option 1: Standalone Native Windows `.exe` (144 KB, No Python Required)
 
@@ -79,27 +94,51 @@ The temporary `JOTPILL_HOME` isolates demo tasks from your regular data. POSIX s
 
 ---
 
-## Why JotPill v0.3?
+<p align="center">
+  <img src="assets/demo.svg" width="960" alt="Windows CLI · empty task directory">
+</p>
 
-JotPill builds a small on-demand desktop interface using native Win32 rather than a browser runtime or a large GUI framework.
+Captured with a fresh `JOTPILL_HOME`. In a real list, use the displayed number for the task you intend to complete. The native Windows CLI requires the build step above.
 
-**JotPill v0.3** distills the entire desktop engine and CLI into a single **zero-CRT (`/NODEFAULTLIB`) native C17 Win32 executable (`144 KB`)** powered by an **analytical 2D SDF vector rasterizer** and **`64 px` banded `gdi32` ClearType rendering** — with **zero `gdiplus.dll`**, **zero runtime dependencies**, **54% less code than v0.2**, and the following core interaction features:
+## Reading the result
 
-- **Zero-`gdiplus.dll` Analytical 2D SDF Engine (`csrc/jotpill.c`):** Sub-pixel anti-aliased rounded capsules, vertical micro-gradient glass surfaces, directional `1 px` specular rims, smooth cubic drop shadows, exact rounded-cap circular progress rings (`sdArc`), and progressive `160 ms` vector checkmarks — rasterized in **~29 µs** for the pill and **~68 µs** for the expanded card.
-- **`64 px` Banded ClearType Rendering & True `DestroyWindow` Collapse:** Eliminates retained multi-MB backbuffers (`0 KB` retained bitmap RAM). Collapsing immediately calls `DestroyWindow(hwnd_card)` (freeing DWM surfaces, fonts, and CTF/IME contexts), followed by a one-shot `250 ms` settle timer (`KillTimer` immediately) running `HeapCompact` + `K32EmptyWorkingSet`.
-- **Minimal Static PE Imports:** `jotpillw.exe` statically imports **only** `kernel32.dll`, `user32.dll`, `gdi32.dll`, and `shell32.dll`. `dwmapi.dll` is loaded lazily on first expand; `advapi32.dll` (autostart) and `ole32.dll` (COM `IShellLinkW` shortcuts) are loaded via `LoadLibraryW` + `FreeLibrary` only when invoked.
-- **Dynamic-Island Floating Capsule (`PillWindow`):** **Compact** & **Focus-Peek** modes, **`Ctrl+Wheel` opacity OSD (`55%–100%`)**, **`Shift+Wheel` focus task cycling**, `16 px` magnetic edge snapping, and optional **Edge Auto-Tuck** (`12 px` glowing accent handle with `110 ms` slide-out).
-- **IME-Safe Native Input & Power Ergonomics (`CardWindow`):** Windows 11 DWM rounded corners & border tint (Win10 1px border fallback), `120 ms` ease-out morph, native Win32 `"EDIT"` vertically centered via `GetTextMetricsW` across `100%–200%` DPI, `WM_IME_STARTCOMPOSITION` / `ENDCOMPOSITION` protection for Chinese IMEs, **double-click in-place editing**, **inline `#tag`, `@due`, `!1`/`!2` chips**, **full keyboard navigation**, and a **5-step `Ctrl+Z` Undo stack**.
-- **Four Built-in Themes & Instant Native Shortcuts:** Hot-switch **Obsidian**, **Frost**, **Nord**, and **Rosé Pine** live. `jotpill shortcut` deploys native `jotpillw.exe` & `jotpill.exe` to `%APPDATA%\jotpill\bin\` and creates Desktop & Start Menu `JotPill.lnk` shortcuts launching pure native C17 with zero console flash.
+The CLI separates the title, due token, priority and tags when listing entries. Each completion updates the Markdown checkbox. This example uses a temporary home and runs from the source checkout.
 
-### Design Inspirations
+```python
+import os
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 
-- **`yasb` / `boring.notch`** — Dynamic-Island floating capsule, circular progress arc, and focus-task peek.
-- **`microsoft/PowerToys` (PowerToys Run)** — Windows 11 DWM native elevation and keyboard-first capture.
-- **`Linear` / `Raycast` / `Things 3` / `shadcn/ui`** — Monochrome hierarchy, 1px specular borders, tactile check animations, and calm focus.
-- **`sleek` / `todo.txt`** — Human-readable inline `#tags`, `@due`, and `!1` / `!2` priorities over plain `todo.md`.
+with TemporaryDirectory() as home:
+    env = dict(os.environ, JOTPILL_HOME=home)
+    for args in (["add", "Ship release @12-20 #dev !1"], ["done", "1"], ["ls", "--done"]):
+        subprocess.run([sys.executable, "-m", "jotpill", *args], env=env, cwd="src", check=True)
+```
 
----
+After installing the package, this command can gate a CI job.
+
+```bash
+python -m pytest tests/test_jotpill.py -k filtered
+```
+
+[Desktop interaction preview](assets/hero-showcase.svg)
+
+## Input, output and exit codes
+
+| Item | Contract |
+| --- | --- |
+| `JOTPILL_HOME` | Choose a private data directory before running any commands. The file is `todo.md`. |
+| `add` | Quote the whole task so `#dev` and `!1` reach the parser intact. |
+| `done N` / `undo N` | Use the one-based ID printed by `ls`. Recheck the list after deleting rows. |
+
+`0` success · `1` missing task or unavailable Windows binary · `2` usage error.
+
+Task state expressed as JSON for integrations. On disk, JotPill uses Markdown.
+
+```json
+{"title": "Ship release", "done": true, "due": "12-20", "tags": ["dev"], "priority": 1}
+```
 
 ## Historical Measured Benchmarks: v0.2 (Python + GDI+) vs. v0.3 (Native C17 SDF)
 
@@ -240,6 +279,21 @@ uv run pytest -v -s
 ---
 
 Native Windows validation is exercised in [GitHub Actions](https://github.com/llwwx/JotPill/actions/workflows/ci.yml); the [v0.3.0 release build](https://github.com/llwwx/JotPill/actions/runs/50010893068) verifies native packaging and SHA-256 generation.
+
+## Release checks
+
+Run from a fresh checkout in an isolated environment. See the [workflow](.github/workflows/ci.yml) for the full platform matrix.
+
+```bash
+python -m pip install -e . build pytest "ruff==0.17.7"
+# Windows x64
+python build_native.py
+ruff check .
+ruff format --check .
+python -m pytest -v
+python -m build
+python tools/check_release.py dist
+```
 
 ## License
 

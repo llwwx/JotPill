@@ -1,31 +1,39 @@
 <div align="center">
 
-# JotPill `v0.3`
+<img src="assets/banner.zh-CN.svg" width="960" alt="JotPill · 桌面胶囊与终端共用一份清单">
 
-**轻巧的 Windows 原生桌面待办胶囊，随手记录，随用随开。**
+**在 Windows 桌面胶囊里记下待办，也能从终端维护同一份 Markdown 清单。**
 
-待办保存在本地 Markdown 文件。Linux/macOS 使用命令行版本。
+<img src="assets/badges.zh-CN.svg" height="22" alt="JotPill 0.3.0 · Python · C17 + 标准库 · Ruff">
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · **简体中文** · [CI](https://github.com/llwwx/JotPill/actions/workflows/ci.yml) · [许可](LICENSE)
 
-[![CI](https://github.com/llwwx/JotPill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/JotPill/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg?style=flat-square)](LICENSE)
-[![Version: 0.3.0](https://img.shields.io/badge/Release-v0.3.0-10B981.svg?style=flat-square)](pyproject.toml)
-[![Engine: C17 + SDF](https://img.shields.io/badge/引擎-Native%20C17%20%2B%202D%20SDF-3B82F6.svg?style=flat-square)](csrc/jotpill.c)
-[![Dependencies: 0](https://img.shields.io/badge/运行时依赖-Zero%20%2F%20零%20CRT-6366F1.svg?style=flat-square)](pyproject.toml)
-[![Platform: Windows 10/11 + CLI](https://img.shields.io/badge/平台-Windows%2010%2F11%20%2B%20跨平台%20CLI-18181B.svg?style=flat-square)](#安装与启动)
-
-[下载 Windows 版](https://github.com/llwwx/JotPill/releases) · [安装与启动](#安装与启动) · [键鼠速查](#鼠标与快捷键速查) · [CLI 命令](#cli-常用命令)
-
-<img src="assets/hero-showcase.svg" alt="JotPill v0.3 原生 C17 悬浮胶囊、贴边自动半隐、64px 分带 ClearType 面板、@时间 与 #标签、QPC 基准与内存对比" width="900"/>
-
-*界面与交互效果示意图；下方提供实测基准。*
+[为什么需要 JotPill？](#为什么需要-jotpill) · [快速上手](#快速上手) · [解读结果](#解读结果) · [输入、输出与退出码](#输入输出与退出码) · [发布前验证](#发布前验证)
 
 </div>
 
+## 为什么需要 JotPill？
+
+随手记的待办可能被埋在文本文件中，筛选后又看不到完整清单。若按屏幕上的行号操作，可能误勾另一项任务。请使用任务旁显示的编号，并保留一份可编辑的 `todo.md`。
+
+JotPill 通过原生 Win32 实现随时可见、按需展开的桌面待办体验，不依赖浏览器运行时，避免为简单清单启动大型桌面框架。
+
+**JotPill v0.3** 将完整的桌面胶囊、展开面板与 CLI 极致蒸馏为单个 **零 CRT（`/NODEFAULTLIB`）原生 C17 Win32 可执行文件（`144 KB`）**，搭载自研 **解析 2D SDF 矢量光栅化引擎** 与 **`64 px` 分带 `gdi32` ClearType 渲染管线** —— **完全移除 `gdiplus.dll`**，v0.3.0 的历史基准显示代码量较 v0.2 精简 **54.3%**，并保留下列核心交互功能：
+
+- **零 `gdiplus.dll` 解析 2D SDF 渲染引擎（`csrc/jotpill.c`）：** 纯寄存器浮点数学光栅化亚像素抗锯齿胶囊、垂直微渐变玻璃表面、`1 px` 顶部高光描边、平滑三次衰减柔光阴影、精确圆头进度弧（`sdArc`）与 `160 ms` 渐进勾选矢量动效 —— 整帧胶囊 SDF 仅 **`29.8 µs`**，展开卡片 SDF 仅 **`68.4 µs`**。
+- **`64 px` 分带 ClearType 渲染 + 折叠真销毁（`DestroyWindow`）：** 彻底消除常驻数 MB 的整窗离屏缓冲（闲置位图内存 `0 KB`）；折叠回胶囊时立即 `DestroyWindow(hwnd_card)` 释放 DWM 表面、字体与输入法上下文，并在 `250 ms` 一次性稳态定时器（触发即 `KillTimer`）中执行 `HeapCompact` 与 `K32EmptyWorkingSet`。
+- **极致精简的静态 PE 导入表：** `jotpillw.exe` 仅静态依赖 `kernel32.dll`、`user32.dll`、`gdi32.dll`、`shell32.dll` 四个核心系统库；`dwmapi.dll` 按需懒加载，`advapi32.dll`（开机自启）与 `ole32.dll`（COM 快捷方式）仅在执行对应操作时 `LoadLibraryW` 并立即 `FreeLibrary`。
+- **灵动岛悬浮胶囊（`PillWindow`）：** 支持 **极简 / 焦点预览** 双态切换、**`Ctrl+滚轮` 透明度调节（`55%–100%` 胶囊内联提示）**、**`Shift+滚轮` 焦点任务切换**、`16 px` 边缘磁吸与可选的 **贴边自动半隐**（仅露 `12 px` 发光拉手，悬停 `110 ms` 丝滑滑出）。
+- **中文输入法深度加固与高效键盘流（`CardWindow`）：** Windows 11 原生 DWM 圆角与边框配色（Win10 优雅回退 1px 边框）、`120 ms` 缓出展开微动效、基于 `GetTextMetricsW` 在 `100%–200%` DPI 精准居中的原生 `"EDIT"`、监听 `WM_IME_STARTCOMPOSITION`/`ENDCOMPOSITION` 杜绝中文选词误折叠、**双击原地编辑**、**行内 `#标签`/`@时间`/`!1` `!2` 芯片**、**全键盘导航** 与 **5 步 `Ctrl+Z` 撤销栈**。
+- **四套高定主题 + 纯原生桌面快捷方式：** 热切换 **Obsidian**、**Frost**、**Nord**、**Rosé Pine**；`jotpill shortcut` 自动将原生 `jotpillw.exe` / `jotpill.exe` 部署至 `%APPDATA%\jotpill\bin\` 并创建直达原生 `.exe` 的桌面与开始菜单图标（零黑框、零 Python 启动开销）。
+
 ---
 
-## 安装与启动
+<p align="center">
+  <img src="assets/concept.zh-CN.svg" width="960" alt="筛选前后，编号仍指向同一项任务">
+</p>
+
+## 快速上手
 
 ### 方式一：独立原生 Windows `.exe`（仅 144 KB，免安装 Python）
 
@@ -79,20 +87,51 @@ jotpill ls --done
 
 ---
 
-## 为什么选择 JotPill v0.3？
+<p align="center">
+  <img src="assets/demo.zh-CN.svg" width="960" alt="Windows 命令行 · 空任务目录">
+</p>
 
-JotPill 通过原生 Win32 实现随时可见、按需展开的桌面待办体验，不依赖浏览器运行时，避免为简单清单启动大型桌面框架。
+示例使用空的 `JOTPILL_HOME`。处理自己的清单时，请核对目标任务的实际编号。Windows 命令行需要先完成上面的原生构建。
 
-**JotPill v0.3** 将完整的桌面胶囊、展开面板与 CLI 极致蒸馏为单个 **零 CRT（`/NODEFAULTLIB`）原生 C17 Win32 可执行文件（`144 KB`）**，搭载自研 **解析 2D SDF 矢量光栅化引擎** 与 **`64 px` 分带 `gdi32` ClearType 渲染管线** —— **完全移除 `gdiplus.dll`**，v0.3.0 的历史基准显示代码量较 v0.2 精简 **54.3%**，并保留下列核心交互功能：
+## 解读结果
 
-- **零 `gdiplus.dll` 解析 2D SDF 渲染引擎（`csrc/jotpill.c`）：** 纯寄存器浮点数学光栅化亚像素抗锯齿胶囊、垂直微渐变玻璃表面、`1 px` 顶部高光描边、平滑三次衰减柔光阴影、精确圆头进度弧（`sdArc`）与 `160 ms` 渐进勾选矢量动效 —— 整帧胶囊 SDF 仅 **`29.8 µs`**，展开卡片 SDF 仅 **`68.4 µs`**。
-- **`64 px` 分带 ClearType 渲染 + 折叠真销毁（`DestroyWindow`）：** 彻底消除常驻数 MB 的整窗离屏缓冲（闲置位图内存 `0 KB`）；折叠回胶囊时立即 `DestroyWindow(hwnd_card)` 释放 DWM 表面、字体与输入法上下文，并在 `250 ms` 一次性稳态定时器（触发即 `KillTimer`）中执行 `HeapCompact` 与 `K32EmptyWorkingSet`。
-- **极致精简的静态 PE 导入表：** `jotpillw.exe` 仅静态依赖 `kernel32.dll`、`user32.dll`、`gdi32.dll`、`shell32.dll` 四个核心系统库；`dwmapi.dll` 按需懒加载，`advapi32.dll`（开机自启）与 `ole32.dll`（COM 快捷方式）仅在执行对应操作时 `LoadLibraryW` 并立即 `FreeLibrary`。
-- **灵动岛悬浮胶囊（`PillWindow`）：** 支持 **极简 / 焦点预览** 双态切换、**`Ctrl+滚轮` 透明度调节（`55%–100%` 胶囊内联提示）**、**`Shift+滚轮` 焦点任务切换**、`16 px` 边缘磁吸与可选的 **贴边自动半隐**（仅露 `12 px` 发光拉手，悬停 `110 ms` 丝滑滑出）。
-- **中文输入法深度加固与高效键盘流（`CardWindow`）：** Windows 11 原生 DWM 圆角与边框配色（Win10 优雅回退 1px 边框）、`120 ms` 缓出展开微动效、基于 `GetTextMetricsW` 在 `100%–200%` DPI 精准居中的原生 `"EDIT"`、监听 `WM_IME_STARTCOMPOSITION`/`ENDCOMPOSITION` 杜绝中文选词误折叠、**双击原地编辑**、**行内 `#标签`/`@时间`/`!1` `!2` 芯片**、**全键盘导航** 与 **5 步 `Ctrl+Z` 撤销栈**。
-- **四套高定主题 + 纯原生桌面快捷方式：** 热切换 **Obsidian**、**Frost**、**Nord**、**Rosé Pine**；`jotpill shortcut` 自动将原生 `jotpillw.exe` / `jotpill.exe` 部署至 `%APPDATA%\jotpill\bin\` 并创建直达原生 `.exe` 的桌面与开始菜单图标（零黑框、零 Python 启动开销）。
+列出任务时，命令行会分离标题、到期日、优先级和标签。完成任务会更新 Markdown 复选框。下面从源码仓库运行，使用临时目录隔离数据。
 
----
+```python
+import os
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory() as home:
+    env = dict(os.environ, JOTPILL_HOME=home)
+    for args in (["add", "Ship release @12-20 #dev !1"], ["done", "1"], ["ls", "--done"]):
+        subprocess.run([sys.executable, "-m", "jotpill", *args], env=env, cwd="src", check=True)
+```
+
+安装后可将这条命令加入 CI，检查示例是否通过。
+
+```bash
+python -m pytest tests/test_jotpill.py -k filtered
+```
+
+[桌面交互预览](assets/hero-showcase.svg)
+
+## 输入、输出与退出码
+
+| 项目 | 约束 |
+| --- | --- |
+| `JOTPILL_HOME` | 可在运行命令前指定独立数据目录，文件名为 `todo.md`。 |
+| `add` | 给整条任务加引号，避免终端截断 `#dev` 或 `!1`。 |
+| `done N` / `undo N` | 使用 `ls` 显示的编号，从 1 开始。删除任务后应重新核对清单。 |
+
+`0` 成功 · `1` 任务不存在或 Windows 二进制不可用 · `2` 用法错误。
+
+以 JSON 说明集成时可读取的任务状态。实际存储格式为 Markdown。
+
+```json
+{"title": "Ship release", "done": true, "due": "12-20", "tags": ["dev"], "priority": 1}
+```
 
 ## 历史实测基准对比：v0.2（Python + GDI+）vs. v0.3（原生 C17 SDF）
 
@@ -220,6 +259,21 @@ uv run pytest -v -s
 ---
 
 Windows 原生验证由 [GitHub Actions](https://github.com/llwwx/JotPill/actions/workflows/ci.yml) 执行；[v0.3.0 Release 构建](https://github.com/llwwx/JotPill/actions/runs/50010893068) 已验证原生打包和 SHA-256 清单生成。
+
+## 发布前验证
+
+在独立环境中，从干净的仓库根目录运行。完整平台组合见 [CI 配置](.github/workflows/ci.yml)。
+
+```bash
+python -m pip install -e . build pytest "ruff==0.17.7"
+# Windows x64
+python build_native.py
+ruff check .
+ruff format --check .
+python -m pytest -v
+python -m build
+python tools/check_release.py dist
+```
 
 ## 开源协议
 

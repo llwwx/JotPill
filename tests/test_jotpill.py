@@ -357,3 +357,20 @@ def test_windows_50cycle_zero_handle_leak_and_ram_gate(tmp_path) -> None:
                 proc.wait(timeout=3.0)
             except subprocess.TimeoutExpired:
                 proc.kill()
+
+
+def test_filtered_numbers_refer_to_original_tasks(tmp_path) -> None:
+    env = _iso_env(tmp_path)
+    assert _run_cli(["add", "Write notes #docs"], env).returncode == 0
+    assert _run_cli(["add", "Ship release @12-20 #dev !1"], env).returncode == 0
+    listing = _run_cli(["ls", "--tag", "dev"], env)
+    assert "2 [ ] !1 Ship release" in listing.stdout and "Write notes" not in listing.stdout
+    path = tmp_path / "todo.md"
+    before = path.read_bytes()
+    assert _run_cli(["done", "0"], env).returncode == 1
+    assert path.read_bytes() == before
+    assert _run_cli(["done", "2"], env).returncode == 0
+    assert "2 [x] !1 Ship release  @12-20  #dev" in _run_cli(["ls", "--done"], env).stdout
+    assert "1 [ ] Write notes" in _run_cli(["ls", "--active"], env).stdout
+    assert _run_cli(["undo", "2"], env).returncode == 0
+    assert path.read_bytes() == before
